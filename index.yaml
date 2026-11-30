@@ -569,6 +569,20 @@ entries:
     version: 0.1.0
   common:
   - apiVersion: v2
+    created: "2026-11-30T05:25:37.478653759Z"
+    description: Shared template library for kr4t0n's self-hosted application charts.
+      Provides the deployment / service / ingress / pvc / labels boilerplate so each
+      application chart only has to supply values. Not installable on its own.
+    digest: 6c0ffeae9bee849fb34b692f04a6ce6cae019037ab3b73e1b3e728e3a4952096
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: common
+    type: library
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/common-0.6.1/common-0.6.1.tgz
+    version: 0.6.1
+  - apiVersion: v2
     created: "2026-10-20T01:55:33.256571861Z"
     description: Shared template library for kr4t0n's self-hosted application charts.
       Provides the deployment / service / ingress / pvc / labels boilerplate so each
@@ -1091,6 +1105,32 @@ entries:
     - https://github.com/kr4t0n/helm-charts/releases/download/kikoeru-0.0.1/kikoeru-0.0.1.tgz
     version: 0.0.1
   mariadb:
+  - apiVersion: v2
+    appVersion: 12.3.4
+    created: "2026-11-30T05:25:37.620548461Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: MariaDB server from the official mariadb image, as a single-instance
+      StatefulSet.
+    digest: ace28754a2cf94556934465fa9f47f4fb1e56cb6a4778f526ed3dec86936b914
+    home: https://mariadb.org
+    keywords:
+    - mariadb
+    - mysql
+    - database
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: mariadb
+    sources:
+    - https://github.com/MariaDB/server
+    - https://github.com/MariaDB/mariadb-docker
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/mariadb-0.6.2/mariadb-0.6.2.tgz
+    version: 0.6.2
   - apiVersion: v2
     appVersion: 12.3.3
     created: "2026-11-01T03:11:06.351154997Z"
@@ -2044,4 +2084,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-30T05:24:55.004630611Z"
+generated: "2026-11-30T05:25:37.740303Z"

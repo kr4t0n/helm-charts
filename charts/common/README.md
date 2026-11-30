@@ -56,6 +56,7 @@ charts depend on it and call its named templates from one-line stubs.
 | `strategy`                   | Verbatim Deployment update strategy                     | unset          |
 | `service.{type,port}`        | Service type and primary `http` port                    | —              |
 | `service.hostPort`           | Bind `http` on the host as well                         | `false`        |
+| `service.hostIP`             | With `service.hostPort`, bind only this host address (0.6.1) | unset (every address) |
 | `service.extraPorts`         | Extra Service ports                                     | `[]`           |
 | `extraPorts`                 | Extra container ports                                   | `[]`           |
 | `workingDir`                 | Container working directory                             | unset          |

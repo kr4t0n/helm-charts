@@ -7,6 +7,7 @@ application chart. Per-app variation is driven entirely by values:
   strategy                            verbatim update strategy (see below)
   service.port                        primary container port (named "http")
   service.hostPort                    when true, also bind http on the host
+  service.hostIP                      with hostPort, bind only this host address
   extraPorts                          additional container ports (list)
   workingDir                          optional container workingDir
   resources                           optional resource requests/limits
@@ -127,6 +128,11 @@ spec:
               protocol: TCP
               {{- if .Values.service.hostPort }}
               hostPort: {{ .Values.service.port }}
+              {{- with .Values.service.hostIP }}
+              hostIP: {{ . | quote }}
+              {{- end }}
+              {{- else if .Values.service.hostIP }}
+              {{- fail "service.hostIP is set but service.hostPort is off: set service.hostPort: true to bind http on that address, or unset service.hostIP" }}
               {{- end }}
             {{- with .Values.extraPorts }}
             {{- toYaml . | nindent 12 }}

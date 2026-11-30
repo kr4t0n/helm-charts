@@ -48,7 +48,7 @@ kubectl -n db exec -it mariadb-0 -- mariadb -uroot -p
 |-----|-------------|---------|
 | `image.repository` | Image | `mariadb` |
 | `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
-| `image.digest` | Index digest of the tag, all architectures (empty ⇒ pull by tag) | the 12.3.3 index |
+| `image.digest` | Index digest of the tag, all architectures (empty ⇒ pull by tag) | the 12.3.4 index |
 | `image.pullPolicy` | Pull policy | `IfNotPresent` |
 | `auth.existingSecret` | Secret holding the passwords | **required** |
 | `auth.rootPasswordKey` | Its key for the root password | `mariadb-root-password` |
@@ -114,7 +114,7 @@ All three run the image's own `/usr/local/bin/healthcheck.sh` over the socket.
 
 ## Upgrades
 
-- **Patch bumps** (12.3.3 → 12.3.x) set `appVersion` and `image.digest`
+- **Patch bumps** (12.3.4 → 12.3.x) set `appVersion` and `image.digest`
   together, from the tag's index on Docker Hub. The entrypoint runs no
   `mariadb-upgrade` for them: it runs it only when the major or minor version
   rises, or when the data volume has no `mariadb_upgrade_info` yet.

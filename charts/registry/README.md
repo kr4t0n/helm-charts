@@ -26,6 +26,8 @@ kubectl -n registry port-forward svc/registry 5000:5000
 | `image.repository` | Image | `registry` |
 | `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
 | `service.port` | Registry port | `5000` |
+| `service.hostPort` | Also bind `service.port` on the node | `false` |
+| `service.hostIP` | With `service.hostPort`, the node address to bind | unset (every address) |
 | `persistence.enabled` | Back `/var/lib/registry` with a PVC | `true` |
 | `persistence.size` | PVC size | `20Gi` |
 | `extraEnvs` | `REGISTRY_*` config env vars | `[]` |
@@ -40,6 +42,14 @@ See [`values.yaml`](./values.yaml) for the full list.
   for an ephemeral registry (images on the container filesystem, lost on restart).
   Alternatively, point it at object storage (S3/GCS/…) via `REGISTRY_STORAGE_*`
   in `extraEnvs` and leave persistence off.
+- **hostPort**: `service.hostPort: true` makes the registry reachable on the
+  node itself, which suits a pull-through mirror that nodes pull through. With
+  no `service.hostIP` the port is reachable on every node address, a public one
+  included, and the registry has no authentication by default. So set
+  `service.hostIP` to the private address the clients use. The chart refuses
+  `service.hostIP` without `service.hostPort`. Set `strategy.type: Recreate`
+  too: while the old pod holds the port, a replacement can't be scheduled on
+  that node.
 - **Config** is via `REGISTRY_*` environment variables (`extraEnvs`), e.g.
   `REGISTRY_STORAGE_DELETE_ENABLED=true` to allow image deletion.
 - **Image version**: `appVersion` tracks the current `registry` 3.1.x (the

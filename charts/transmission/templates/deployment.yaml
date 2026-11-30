@@ -1,1 +1,62 @@
+{{- /*
+The image's init turns the RPC login off whenever USER or PASS is empty or
+unset. So unless auth.enabled is explicitly false, the chart reads both from
+auth.existingSecret through non-optional secretKeyRefs, ahead of the user's
+extraEnvs, and refuses the values that would undo them. The env vars and the
+check-login init container reach common.deployment through a copy of the
+values, and .Values stays untouched.
+*/ -}}
+{{- $auth := .Values.auth | default dict -}}
+{{- if eq (toString (index $auth "enabled")) "false" -}}
 {{- include "common.deployment" . }}
+{{- else -}}
+{{- $secret := required "transmission: set auth.existingSecret to a Secret holding the USER and PASS keys, or auth.enabled=false to leave the login to your own values. Without USER and PASS the daemon runs with no RPC login, and anyone who reaches its port controls it." $auth.existingSecret -}}
+{{- $userKey := default "USER" $auth.userKey -}}
+{{- $passwordKey := default "PASS" $auth.passwordKey -}}
+
+{{- $managed := list "USER" "PASS" "FILE__USER" "FILE__PASS" -}}
+{{- range .Values.extraEnvs -}}
+{{- if has .name $managed -}}
+{{- fail (printf "transmission: %s comes from auth.existingSecret and can't go in extraEnvs while auth.enabled is true" .name) -}}
+{{- end -}}
+{{- end -}}
+{{- if or .Values.command .Values.args -}}
+{{- fail "transmission: command and args replace the image's init, which applies the login; unset them, or set auth.enabled=false" -}}
+{{- end -}}
+
+{{- $sc := .Values.securityContext | default dict -}}
+{{- if not $sc.privileged -}}
+{{- $drop := list -}}
+{{- range (dig "capabilities" "drop" list $sc) -}}
+{{- $drop = append $drop (trimPrefix "CAP_" (upper (toString .))) -}}
+{{- end -}}
+{{- $add := list -}}
+{{- range (dig "capabilities" "add" list $sc) -}}
+{{- $add = append $add (trimPrefix "CAP_" (upper (toString .))) -}}
+{{- end -}}
+{{- if and (or (has "ALL" $drop) (has "DAC_OVERRIDE" $drop)) (not (or (has "ALL" $add) (has "DAC_OVERRIDE" $add))) -}}
+{{- fail "transmission: securityContext.capabilities must keep DAC_OVERRIDE while auth.enabled is true. Without it the image's init can't rewrite settings.json, and the daemon starts with no RPC login." -}}
+{{- end -}}
+{{- end -}}
+
+{{- $login := list
+  (dict "name" "USER" "valueFrom" (dict "secretKeyRef" (dict "name" (toString $secret) "key" (toString $userKey) "optional" false)))
+  (dict "name" "PASS" "valueFrom" (dict "secretKeyRef" (dict "name" (toString $secret) "key" (toString $passwordKey) "optional" false))) -}}
+{{- $check := dict
+  "name" "check-login"
+  "image" (include "common.image" .)
+  "imagePullPolicy" (.Values.image.pullPolicy | default "IfNotPresent")
+  "command" (list "/bin/sh" "-c" `[ -n "$USER" ] && [ -n "$PASS" ] && exit 0; echo "transmission: USER or PASS in auth.existingSecret is empty, so the daemon would run with no RPC login" >&2; exit 1`)
+  "env" $login
+  "securityContext" (dict
+    "allowPrivilegeEscalation" false
+    "capabilities" (dict "drop" (list "ALL"))
+    "readOnlyRootFilesystem" true
+    "runAsNonRoot" true
+    "runAsUser" 65534
+    "runAsGroup" 65534) -}}
+{{- $values := merge (dict
+  "extraEnvs" (concat $login (.Values.extraEnvs | default list))
+  "extraInitContainers" (concat (list $check) (.Values.extraInitContainers | default list))) .Values -}}
+{{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}
+{{- end }}

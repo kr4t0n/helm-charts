@@ -102,6 +102,16 @@ extraEnvs: []
   # - name: TZ
   #   value: "America/New_York"
 
+# The web UI and RPC login, required: USER and PASS come from this Secret's
+# two keys, and the chart refuses to render without it. auth.enabled: false
+# leaves the login to existingSecret or extraEnvs; with neither, the daemon
+# runs with no login.
+auth:
+  enabled: true
+  existingSecret: ""
+  userKey: USER
+  passwordKey: PASS
+
 # Load ALL keys from an existing secret as environment variables.
 existingSecret:
   enabled: false

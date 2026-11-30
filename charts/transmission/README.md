@@ -6,7 +6,9 @@ image and built on the shared [`common`](../common) library chart.
 
 ## Install
 
-Put the web UI credentials in a Secret, then install:
+Put the web UI and RPC login in a Secret with the keys `USER` and `PASS`, then
+install with `auth.existingSecret` naming it. The chart refuses to render
+without it (see [Login](#login)):
 
 ```bash
 kubectl create namespace transmission
@@ -15,7 +17,7 @@ kubectl -n transmission create secret generic transmission-auth \
 helm repo add kr4t0n https://kr4t0n.github.io/helm-charts
 helm repo update
 helm install transmission kr4t0n/transmission -n transmission \
-  --set existingSecret.enabled=true --set existingSecret.name=transmission-auth
+  --set auth.existingSecret=transmission-auth
 ```
 
 Then open the web UI:
@@ -35,13 +37,72 @@ kubectl -n transmission port-forward svc/transmission 9091:9091
 | `extraPorts` | Extra container ports (BitTorrent `51413` TCP+UDP) | bttcp/btudp |
 | `persistence.size` | Config volume (`/config`) size | `1Gi` |
 | `persistence.storageClass` | StorageClass (empty ⇒ cluster default) | `""` |
-| `existingSecret.{enabled,name}` | Load env vars (`USER`, `PASS`) from a Secret | disabled |
+| `auth.existingSecret` | Secret holding the login | **required** |
+| `auth.userKey` / `auth.passwordKey` | Its keys | `USER` / `PASS` |
+| `auth.enabled` | `false` leaves the login to your own values, as before 0.6.3 | `true` |
+| `existingSecret.{enabled,name}` | Load every key of a Secret as env vars (`envFrom`) | disabled |
 | `extraEnvs` | Extra env vars (`PUID`, `PGID`, `TZ`, `PEERPORT`, …) | `[]` |
 | `extraVolumes` / `extraVolumeMounts` | Mount `/downloads` (and `/watch`) | `[]` |
 | `securityContext` | Capabilities for linuxserver's root init | see below |
 | `ingress.*` | See [`common`](../common) (className / hosts / tls) | disabled |
 
 See [`values.yaml`](./values.yaml) for the full list.
+
+## Login
+
+The image's init turns the RPC login off whenever `USER` or `PASS` is empty
+or unset, and anyone who reaches the web/RPC port of a daemon with no login
+controls it, including the program it runs when a torrent completes. So the
+chart reads both from `auth.existingSecret` and sets them on the container
+itself, ahead of `extraEnvs`, as `secretKeyRef`s with `optional: false`:
+
+| Env var | From |
+|---|---|
+| `USER` | key `auth.userKey` (`USER`) of `auth.existingSecret` |
+| `PASS` | key `auth.passwordKey` (`PASS`) of `auth.existingSecret` |
+
+A Secret or key that doesn't exist stops the pod at
+`CreateContainerConfigError`, and an empty value stops it at the
+`check-login` init container, so the daemon never starts without a login.
+`check-login` runs `/bin/sh` from the same image as uid 65534, with no
+capabilities and a read-only root filesystem.
+
+While `auth.enabled` is `true` (the default), the chart fails to render when:
+
+- `auth.existingSecret` is empty. An `existingSecret` (`envFrom`) Secret
+  doesn't count, since it can lack either key;
+- `extraEnvs` names `USER`, `PASS`, `FILE__USER` or `FILE__PASS`. The
+  `FILE__` variables make the image's init read the value from a file instead;
+- `command` or `args` is set, since they replace the image's init, which applies
+  the login;
+- `securityContext.capabilities` drops `DAC_OVERRIDE` (or `ALL`) without adding
+  it back (see [Notes](#notes)).
+
+Only `auth.enabled: false` turns this off: the chart then renders as 0.6.2
+did, and the login is yours to set through `existingSecret` or `extraEnvs`.
+Without `USER` and `PASS`, the daemon runs with no login.
+
+The chart can't read a Secret's contents. So a `FILE__USER` or `FILE__PASS`
+key in an `existingSecret` (`envFrom`) Secret still replaces the login. Keep
+those keys out of it.
+
+**What a release sets.** At least:
+
+```yaml
+auth:
+  existingSecret: transmission-auth
+```
+
+The RPC whitelists are a further layer the chart leaves to you, set in
+`extraEnvs`: `WHITELIST`, the client IP addresses allowed (comma-separated,
+`*` wildcards, e.g. `127.0.0.1,192.168.*.*`), and `HOST_WHITELIST`, the host
+names the web UI may be reached by, such as an ingress host. Unset, the
+image's init turns each one off.
+
+**Upgrading from 0.6.2.** A release that set its login through
+`existingSecret` can keep that Secret: set `auth.existingSecret` to the same
+name, and the chart reads `USER` and `PASS` from it. A release with no login
+fails to render until it sets one, or sets `auth.enabled: false`.
 
 ## Notes
 
@@ -52,7 +113,8 @@ See [`values.yaml`](./values.yaml) for the full list.
   writes these settings from the environment, so edits made in the web UI do
   not survive a restart:
   - `USER` + `PASS` set ⇒ authentication on with those credentials; either one
-    unset ⇒ authentication **off**.
+    empty or unset ⇒ authentication **off**. The chart sets both (see
+    [Login](#login)).
   - `WHITELIST` / `HOST_WHITELIST` set ⇒ the RPC IP / host whitelist on with
     that list; unset ⇒ the whitelist **off**.
   - `PEERPORT` and `UMASK`, when set.
@@ -64,8 +126,9 @@ See [`values.yaml`](./values.yaml) for the full list.
   init needs: `CHOWN` to chown `/config`, `SETUID` / `SETGID` to drop to
   `PUID:PGID`, and `DAC_OVERRIDE` for root to rewrite `settings.json`, which
   the chown hands to `PUID`. Without `DAC_OVERRIDE` the rewrite fails, and the
-  daemon starts with authentication off whatever `USER` / `PASS` say. Docker mods
-  (`DOCKER_MODS`) install packages at start and may need more.
+  daemon starts with authentication off whatever `USER` / `PASS` say, so the
+  chart refuses to render without it while `auth.enabled` is `true`. Docker
+  mods (`DOCKER_MODS`) install packages at start and may need more.
 - **Downloads**: mount a volume at `/downloads` via
   `extraVolumes`/`extraVolumeMounts`. Completed downloads land in
   `/downloads/complete` and in-progress ones in `/downloads/incomplete`. The

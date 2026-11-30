@@ -1,0 +1,3 @@
+# Values for CI rendering: transmission refuses to render without a login Secret.
+auth:
+  existingSecret: transmission-ci

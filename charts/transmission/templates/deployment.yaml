@@ -2,9 +2,12 @@
 The image's init turns the RPC login off whenever USER or PASS is empty or
 unset. So unless auth.enabled is explicitly false, the chart reads both from
 auth.existingSecret through non-optional secretKeyRefs, ahead of the user's
-extraEnvs, and refuses the values that would undo them. The env vars and the
-check-login init container reach common.deployment through a copy of the
-values, and .Values stays untouched.
+extraEnvs, and refuses the values that would undo them. check-login stops a
+pod whose first start would get an empty value. A container restart re-reads
+the Secret without re-running check-login, so readiness and liveness keep
+their timings but pass only when RPC answers 401 to a request without the
+login. The env vars, check-login and the probes reach common.deployment
+through a copy of the values, and .Values stays untouched.
 */ -}}
 {{- $auth := .Values.auth | default dict -}}
 {{- if eq (toString (index $auth "enabled")) "false" -}}
@@ -45,7 +48,7 @@ values, and .Values stays untouched.
 {{- $check := dict
   "name" "check-login"
   "image" (include "common.image" .)
-  "imagePullPolicy" (.Values.image.pullPolicy | default "IfNotPresent")
+  "imagePullPolicy" (.Values.image.pullPolicy | default .Values.imagePullPolicy | default "IfNotPresent")
   "command" (list "/bin/sh" "-c" `[ -n "$USER" ] && [ -n "$PASS" ] && exit 0; echo "transmission: USER or PASS in auth.existingSecret is empty, so the daemon would run with no RPC login" >&2; exit 1`)
   "env" $login
   "securityContext" (dict
@@ -55,8 +58,21 @@ values, and .Values stays untouched.
     "runAsNonRoot" true
     "runAsUser" 65534
     "runAsGroup" 65534) -}}
+{{- $probeLogin := list "/bin/sh" "-c" `code=$(curl -q -sS -o /dev/null -w '%{http_code}' --noproxy '*' --max-time 3 "$1"); rc=$?; [ "$code" = 401 ] && exit 0; echo "transmission: expected 401 from $1 without a login, got ${code:-no answer} (curl exit $rc)" >&2; exit 1` "probe-login" (printf "http://127.0.0.1:%v/transmission/rpc" .Values.service.port) -}}
+{{- $probes := dict -}}
+{{- range $kind, $probe := (.Values.probes | default dict) -}}
+{{- if and (has $kind (list "readiness" "liveness")) (kindIs "map" $probe) (not (empty $probe)) -}}
+{{- $probe = omit $probe "exec" "httpGet" "tcpSocket" "grpc" -}}
+{{- $_ := set $probe "exec" (dict "command" $probeLogin) -}}
+{{- if not $probe.timeoutSeconds -}}
+{{- $_ := set $probe "timeoutSeconds" 5 -}}
+{{- end -}}
+{{- end -}}
+{{- $_ := set $probes $kind $probe -}}
+{{- end -}}
 {{- $values := merge (dict
   "extraEnvs" (concat $login (.Values.extraEnvs | default list))
   "extraInitContainers" (concat (list $check) (.Values.extraInitContainers | default list))) .Values -}}
+{{- $_ := set $values "probes" $probes -}}
 {{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}
 {{- end }}

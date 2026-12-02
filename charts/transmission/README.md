@@ -63,9 +63,29 @@ itself, ahead of `extraEnvs`, as `secretKeyRef`s with `optional: false`:
 
 A Secret or key that doesn't exist stops the pod at
 `CreateContainerConfigError`, and an empty value stops it at the
-`check-login` init container, so the daemon never starts without a login.
-`check-login` runs `/bin/sh` from the same image as uid 65534, with no
-capabilities and a read-only root filesystem.
+`check-login` init container, so the daemon's first start in a pod gets a
+non-empty login. `check-login` runs `/bin/sh` from the same image as uid
+65534, with no capabilities and a read-only root filesystem.
+
+A container restart re-reads the Secret but doesn't re-run `check-login`, so
+a value emptied while the pod runs would bring the daemon back with no login.
+The readiness and liveness probes catch this. Each asks
+`http://127.0.0.1:<service.port>/transmission/rpc` once without the login,
+using the image's `curl`, and passes only on `401`: a daemon with no login
+answers `409`. The restarted container doesn't turn ready, so the Service
+sends it no clients, and liveness restarts it until the Secret holds the
+login again. Clients that reach the pod's own address or a `hostPort` still
+get a daemon with no login until liveness acts, 60 to 95 seconds after its
+port opens at the default timings. The probes check that a login is
+required, not that it is the Secret's: with a `settings.json` saved in
+Transmission 5's key format, the daemon ignores the login the init writes,
+and the probes pass while the file's own login is on.
+
+Each probe counts as a failed login. So keep Transmission's
+`anti-brute-force-enabled` off, its default. With it on, the daemon refuses
+every client after `anti-brute-force-threshold` failed logins with no
+successful one between them (100 by default, about 12 minutes of probes
+while no client logs in), until liveness restarts it.
 
 While `auth.enabled` is `true` (the default), the chart fails to render when:
 
@@ -97,7 +117,9 @@ The RPC whitelists are a further layer the chart leaves to you, set in
 `extraEnvs`: `WHITELIST`, the client IP addresses allowed (comma-separated,
 `*` wildcards, e.g. `127.0.0.1,192.168.*.*`), and `HOST_WHITELIST`, the host
 names the web UI may be reached by, such as an ingress host. Unset, the
-image's init turns each one off.
+image's init turns each one off. Keep `127.0.0.1` in `WHITELIST`: the probes
+connect from it, and an address the list leaves out gets `403`, which fails
+them.
 
 **Upgrading from 0.6.2.** A release that set its login through
 `existingSecret` can keep that Secret: set `auth.existingSecret` to the same
@@ -151,7 +173,12 @@ fails to render until it sets one, or sets `auth.enabled: false`.
   image no longer bundles any. Its old theme paths
   (`/flood-for-transmission`, `/transmission-web-control`, …) now serve only a
   notice page.
-- **Probes** are TCP checks on the web port, because with `USER`/`PASS` set
-  every HTTP path answers `401`.
+- **Probes**: the startup probe is a TCP check on the web port. While
+  `auth.enabled` is `true`, readiness and liveness run the login check (see
+  [Login](#login)) with the timings from `probes.readiness` and
+  `probes.liveness`. A handler set there is replaced, `timeoutSeconds`
+  defaults to `5`, and a probe set to `null` stays off. With
+  `auth.enabled: false` all three render as `values.yaml` sets them, TCP
+  checks by default, as in 0.6.2.
 - **Time zone and ids**: set `TZ`, `PUID` and `PGID` (both default to `911`) via
   `extraEnvs`.

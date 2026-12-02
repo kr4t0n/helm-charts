@@ -56,6 +56,20 @@ See [`values.yaml`](./values.yaml) for the full list.
   start. Expect a short outage on every upgrade. See
   [`common`](../common#update-strategy) for the trade-off.
 
+## Upgrading from 0.6.2 (or 0.2.x)
+
+`0.6.3` moves Plex Media Server from `1.43.5.11079` to `1.43.6.11212`, whose
+release notes list two security fixes with no CVE ids: library filter value
+handling (PM-6355) and stopping restricted users' universal transcodes from
+targeting other local services (PM-5765). It also caps `DatabaseCacheSize` at
+8–1024 MB (PM-3923), stops starting the legacy plug-in host unless a library
+uses a legacy agent or `AllowLegacyAgents` is enabled (PM-6448), and queues
+AAC items missing profile metadata for background re-analysis (SUBS-6515).
+No values changes are required; back up `/config` or the library database
+before upgrading if you want a clean way back. The upgrade restarts the pod
+under `Recreate`, so expect a short outage. Releases moving directly from
+`0.2.x` also pick up the `0.6.2` fixes below.
+
 ## Upgrading from 0.2.x or 0.6.1
 
 `0.6.2` moves Plex Media Server from `1.43.4.10903` to `1.43.5.11079`, whose

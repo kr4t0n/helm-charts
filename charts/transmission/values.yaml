@@ -59,8 +59,10 @@ persistence:
     config:
       mountPath: /config
 
-# TCP, not HTTP: with USER/PASS set, every web and RPC path answers 401. The
-# startup probe matches the image's own 5-minute wait for the daemon.
+# TCP checks on the web port. The startup probe matches the image's own
+# 5-minute wait for the daemon. While auth.enabled is true, readiness and
+# liveness keep their timings here but run the chart's login check instead,
+# which passes only when RPC answers 401 to a request without the login.
 probes:
   startup:
     tcpSocket: { port: http }

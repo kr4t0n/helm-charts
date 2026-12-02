@@ -1912,6 +1912,32 @@ entries:
   transmission:
   - apiVersion: v2
     appVersion: 4.1.4
+    created: "2026-12-02T10:27:04.328560309Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: Transmission BitTorrent daemon with its web UI, using the linuxserver/transmission
+      image.
+    digest: 7a7550886cd629fcb44c65bb9ab715e70ce32432da8b745b8d36565e64102df3
+    home: https://transmissionbt.com/
+    keywords:
+    - transmission
+    - bittorrent
+    - downloader
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: transmission
+    sources:
+    - https://github.com/transmission/transmission
+    - https://github.com/linuxserver/docker-transmission
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/transmission-0.6.4/transmission-0.6.4.tgz
+    version: 0.6.4
+  - apiVersion: v2
+    appVersion: 4.1.4
     created: "2026-11-30T05:25:43.85341176Z"
     dependencies:
     - name: common
@@ -2124,4 +2150,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-02T07:11:13.676251799Z"
+generated: "2026-12-02T10:27:04.328721583Z"

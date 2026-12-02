@@ -4,7 +4,7 @@ description: A Helm chart for Kubernetes
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.2
+version: 0.6.3
 # Pinned to the current `latest` tag (3.1.x); the previous 3.0.0 is older than
 # what `latest` served. The deployed tag comes from values.yaml image.tag.
 appVersion: 3.1.2

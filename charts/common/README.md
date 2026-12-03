@@ -70,6 +70,7 @@ charts depend on it and call its named templates from one-line stubs.
 | `persistence.storageClass`   | Default StorageClass (empty ⇒ cluster default)         | `""`           |
 | `persistence.accessModes`    | Default access modes                                   | `[ReadWriteOnce]` |
 | `persistence.volumes`        | Map of `name → {mountPath, size, [storageClass], [accessModes], [subPath], [existingClaim], [claimNameSuffix], [annotations]}` | — |
+| `persistence.volumes.<name>.mounts` | Several `{mountPath, [subPath]}` mounts of one claim, in place of `mountPath`/`subPath` (0.6.2) | unset |
 | `extraVolumes` / `extraVolumeMounts` | Free-form additions                            | `[]`           |
 | `extraInitContainers`        | Init containers to run before the app container         | `[]`           |
 | `podAnnotations` / `imagePullSecrets` | Pod-level settings                            | unset          |
@@ -103,6 +104,29 @@ extraInitContainers:
       - name: data-volume   # <key>-volume
         mountPath: /root
 ```
+
+### Several mounts of one claim
+
+A `persistence.volumes` entry mounts its claim once, at `mountPath`. Give it a
+`mounts` list instead to mount the one claim at several paths, usually each
+from its own `subPath`, so an app with several state directories needs only
+one claim:
+
+```yaml
+persistence:
+  volumes:
+    data:
+      claimNameSuffix: ""
+      mounts:
+        - mountPath: /app/config
+          subPath: config
+        - mountPath: /app/db
+          subPath: db
+```
+
+When `mounts` is set, the entry's `mountPath` and `subPath` are ignored. The
+kubelet creates a missing `subPath` directory on a writable volume, owned by
+root.
 
 ### Sidecars and host networking
 

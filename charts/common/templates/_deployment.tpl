@@ -169,11 +169,13 @@ spec:
           volumeMounts:
             {{- if and .Values.persistence .Values.persistence.enabled }}
             {{- range $key, $cfg := .Values.persistence.volumes }}
+            {{- range ($cfg.mounts | default (list $cfg)) }}
             - name: {{ $key }}-volume
-              mountPath: {{ $cfg.mountPath }}
-              {{- with $cfg.subPath }}
+              mountPath: {{ .mountPath }}
+              {{- with .subPath }}
               subPath: {{ . }}
               {{- end }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- with .Values.extraVolumeMounts }}

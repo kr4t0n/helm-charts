@@ -35,17 +35,19 @@ persistence:
   enabled: true
   # Cluster default StorageClass when empty.
   storageClass: ""
-  # Default request size; each volume below inherits it unless it sets its own.
   size: 4Gi
   accessModes:
     - ReadWriteOnce
   volumes:
-    # PVC "<release>-data", mounted at /app/data
+    # PVC "<release>", holding the app data and the logs in one subdirectory
+    # each
     data:
-      mountPath: /app/data
-    # PVC "<release>-logs", mounted at /app/logs
-    logs:
-      mountPath: /app/logs
+      claimNameSuffix: ""
+      mounts:
+        - mountPath: /app/data
+          subPath: data
+        - mountPath: /app/logs
+          subPath: logs
 
 resources: {}
   # requests:

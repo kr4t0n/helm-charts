@@ -27,7 +27,7 @@ kubectl -n bambuddy port-forward svc/bambuddy 8000:8000
 | `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8000` |
-| `persistence.size` | Size for the `data` and `logs` volumes | `4Gi` |
+| `persistence.size` | Size of the one claim holding `data` and `logs` | `4Gi` |
 | `persistence.storageClass` | StorageClass (empty ⇒ cluster default) | `""` |
 | `extraEnvs` | Extra env vars (e.g. `TZ`) | `[]` |
 | `existingSecret.{enabled,name}` | Load env vars from an existing Secret | disabled |
@@ -37,14 +37,34 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Notes
 
-- **Persistence** creates two PVCs: `<release>-data` (`/app/data`) and
-  `<release>-logs` (`/app/logs`), each sized from `persistence.size`.
+- **Persistence** creates one PVC, `<release>`, sized from `persistence.size`.
+  The app data and the logs each live in their own subdirectory of it
+  (`data`, `logs`), mounted at `/app/data` and `/app/logs` with `subPath`.
 - **Image version**: `appVersion` tracks a published `maziggy/bambuddy` tag.
   Pin `image.tag` explicitly if you need a specific build.
 - **Update strategy**: `Recreate`, so the old pod stops before the new one
   starts. The pod is a singleton on ReadWriteOnce volumes, and two BamBuddy
   versions must never run on one SQLite database while it migrates.
 - **Time zone**: set `TZ` via `extraEnvs` for correct local times.
+
+## Upgrading from chart 0.6.2 or earlier
+
+Up to 0.6.2 the chart made two claims, `<release>-data` and `<release>-logs`.
+From 0.6.3 it makes one claim, `<release>`, and the upgrade deletes the two old
+claims, because they don't carry `helm.sh/resource-policy: keep`. Whether their
+data survives depends on the StorageClass's reclaim policy. To move the data
+across:
+
+1. Annotate the old claims, so the upgrade leaves them in place:
+   `kubectl -n <ns> annotate pvc <release>-data <release>-logs helm.sh/resource-policy=keep`
+2. Upgrade with `--set replicaCount=0`, so BamBuddy doesn't start on the empty
+   claim and create a fresh database in it.
+3. Copy each old claim into the subdirectory of the same name on the new one,
+   with a one-off pod that mounts both, keeping ownership (`cp -a`).
+4. Upgrade again without `replicaCount`, then delete the old claims.
+
+Coming from app 0.2.x as well, set `image.tag` to the running version for this
+upgrade, and move the app on its own afterwards, as the next section describes.
 
 ## Upgrading from 0.2.x (chart 0.6.1 and older)
 

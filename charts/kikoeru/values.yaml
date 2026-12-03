@@ -32,20 +32,21 @@ persistence:
   enabled: true
   # Cluster default StorageClass when empty.
   storageClass: ""
-  # Default request size; each volume below inherits it unless it sets its own.
   size: 1Gi
   accessModes:
     - ReadWriteOnce
   volumes:
-    # PVC "<release>-sqlite", the application database
-    sqlite:
-      mountPath: /usr/src/kikoeru/sqlite
-    # PVC "<release>-covers", cover-art cache
-    covers:
-      mountPath: /usr/src/kikoeru/covers
-    # PVC "<release>-config", config files
-    config:
-      mountPath: /usr/src/kikoeru/config
+    # PVC "<release>", holding the database, the cover-art cache and the
+    # config files in one subdirectory each
+    data:
+      claimNameSuffix: ""
+      mounts:
+        - mountPath: /usr/src/kikoeru/sqlite
+          subPath: sqlite
+        - mountPath: /usr/src/kikoeru/covers
+          subPath: covers
+        - mountPath: /usr/src/kikoeru/config
+          subPath: config
 
 resources: {}
   # requests:

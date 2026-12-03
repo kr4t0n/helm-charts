@@ -4,7 +4,7 @@ description: A Helm chart for Kubernetes
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.1
+version: 0.6.2
 # number17/kikoeru publishes date-stamped tags (no plain "0.6.14"); pin to the
 # latest build, which has the same digest as `latest`. The deployed tag comes
 # from values.yaml image.tag.

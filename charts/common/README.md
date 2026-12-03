@@ -52,7 +52,7 @@ charts depend on it and call its named templates from one-line stubs.
 | `image.repository`           | Container image                                          | —              |
 | `image.tag`                  | Image tag; falls back to `Chart.appVersion` when empty  | `""`           |
 | `image.pullPolicy`           | Pull policy                                              | `IfNotPresent` |
-| `replicaCount`               | Replicas                                                | `1`            |
+| `replicaCount`               | Replicas; 0 renders 0 from 0.6.2 (earlier, 1)           | `1`            |
 | `strategy`                   | Verbatim Deployment update strategy                     | unset          |
 | `service.{type,port}`        | Service type and primary `http` port                    | —              |
 | `service.hostPort`           | Bind `http` on the host as well                         | `false`        |

@@ -58,7 +58,8 @@ metadata:
   labels:
     {{- include "common.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.replicaCount | default 1 }}
+  {{- /* `default` would turn replicaCount 0 into 1. */}}
+  replicas: {{ if kindIs "invalid" .Values.replicaCount }}1{{ else }}{{ .Values.replicaCount }}{{ end }}
   {{- with .Values.strategy }}
   strategy:
     {{- toYaml . | nindent 4 }}

@@ -1,0 +1,8 @@
+# Values for CI linting and templating: exercise the optional metrics sidecar
+# and ServiceMonitor paths (defaults leave metrics disabled).
+metrics:
+  enabled: true
+  token:
+    existingSecret: plex-metrics-ci
+  serviceMonitor:
+    enabled: true

@@ -1,1 +1,41 @@
+{{- /*
+When metrics.enabled is true, append the plex-exporter sidecar through a copy
+of .Values so common.deployment renders it alongside Plex without mutating
+.Values or dropping user-supplied extraContainers. When disabled, delegate
+directly to common.deployment so the render matches 0.6.3 apart from the
+chart version label.
+*/ -}}
+{{- $m := .Values.metrics | default dict -}}
+{{- if not $m.enabled -}}
 {{- include "common.deployment" . }}
+{{- else -}}
+{{- include "plex.validateMetrics" . -}}
+{{- $img := $m.image | default dict -}}
+{{- $token := $m.token | default dict -}}
+{{- $port := int $m.port -}}
+{{- $env := list
+  (dict "name" "PLEX_TOKEN" "valueFrom" (dict "secretKeyRef" (dict "name" (toString $token.existingSecret) "key" (toString $token.existingSecretKey))))
+  (dict "name" "PLEX_REFRESH_INTERVAL" "value" (toString $m.refreshInterval))
+  (dict "name" "PLEX_EXPORTER_LISTEN_ADDRESS" "value" (printf ":%d" $port)) -}}
+{{- $sidecar := dict
+  "name" "plex-exporter"
+  "image" (printf "%s:%s" (toString $img.repository) (toString $img.tag))
+  "env" $env
+  "ports" (list (dict "name" "metrics" "containerPort" $port "protocol" "TCP"))
+  "livenessProbe" (dict
+    "httpGet" (dict "path" "/healthz" "port" "metrics")
+    "initialDelaySeconds" 2
+    "periodSeconds" 20) -}}
+{{- with $img.pullPolicy -}}
+{{- $_ := set $sidecar "imagePullPolicy" . -}}
+{{- end -}}
+{{- with $m.securityContext -}}
+{{- $_ := set $sidecar "securityContext" . -}}
+{{- end -}}
+{{- with $m.resources -}}
+{{- $_ := set $sidecar "resources" . -}}
+{{- end -}}
+{{- $values := deepCopy .Values -}}
+{{- $_ := set $values "extraContainers" (concat ($values.extraContainers | default list) (list $sidecar)) -}}
+{{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}
+{{- end }}

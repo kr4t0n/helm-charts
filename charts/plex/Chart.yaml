@@ -4,7 +4,7 @@ description: A Helm chart for Kubernetes
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.3
+version: 0.6.4
 # Plex2Shell (CVE-2026-96652/96654/96655/96656) is fixed from 1.43.3.10861; do
 # not pin anything older. Used as the image tag whenever values.yaml image.tag
 # is empty.
@@ -12,6 +12,6 @@ appVersion: 1.43.6.11212-fa660d0cd
 
 dependencies:
   - name: common
-    # The defaults need `strategy` (0.4.0+); floored at the current release.
+    # Needs `strategy` (0.4.0+) and `extraContainers` (0.6.0+); floored at the current line.
     version: ">=0.6.0 <0.7.0"
     repository: file://../common

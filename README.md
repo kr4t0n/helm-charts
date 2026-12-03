@@ -1,6 +1,6 @@
 # customized helm charts
 
-- `charts/`: Helm charts, published by chart-releaser (`.github/workflows/release.yml`).
+- `charts/`: Helm charts, published by chart-releaser (`.github/workflows/release.yml`) on every push to `main`. If a merge publishes nothing because no release run started, run the workflow by hand from the Actions tab on `main`.
   Most build on the in-repo `common` library chart.
 - `images/`: container images for charts that have no official upstream image,
   each with its own build workflow:

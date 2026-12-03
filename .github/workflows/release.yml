@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  # GitHub sometimes drops the push event for a merge, which leaves its charts
+  # unpublished; a manual run from main releases what changed since the last tag.
+  workflow_dispatch:
 
 concurrency:
   group: release-charts

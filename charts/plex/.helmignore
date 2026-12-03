@@ -11,3 +11,5 @@
 *.swo
 *.bak
 *.orig
+# chart-testing / lint values, not shipped in the package.
+ci/

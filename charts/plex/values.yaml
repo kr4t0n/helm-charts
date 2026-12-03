@@ -124,3 +124,48 @@ extraVolumeMounts: []
   # - name: media
   #   mountPath: /media
   #   readOnly: true
+
+# Optional plex-exporter sidecar (docker.io/kr4t0n/plex-exporter). Queries Plex
+# on the pod's loopback (http://127.0.0.1:32400) and exposes /metrics on the
+# release's Service. Disabled by default.
+metrics:
+  enabled: false
+  image:
+    repository: docker.io/kr4t0n/plex-exporter
+    # Pinned separately from the chart's appVersion, which tracks Plex.
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  # Container and Service port name is "metrics" (never exposed on hostPort or Ingress).
+  port: 10065
+  # Positive Go duration with a unit (PLEX_REFRESH_INTERVAL); match serviceMonitor.interval.
+  refreshInterval: 60s
+  # The server's X-Plex-Token, required when metrics.enabled is true. Must live
+  # in a Secret of its own — never existingSecret (whose keys are all loaded into Plex).
+  token:
+    existingSecret: ""
+    existingSecretKey: PLEX_TOKEN
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      memory: 64Mi
+  # Container securityContext for the distroless nonroot image (uid/gid 65532).
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  # Prometheus Operator ServiceMonitor; rendered only when both metrics.enabled
+  # and metrics.serviceMonitor.enabled are true.
+  serviceMonitor:
+    enabled: false
+    additionalLabels: {}
+    interval: 60s
+    scrapeTimeout: 10s

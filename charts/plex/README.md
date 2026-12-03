@@ -34,6 +34,14 @@ kubectl -n media port-forward svc/plex 32400:32400
 | `existingSecret.*` | Load all keys of a secret as env (e.g. `PLEX_CLAIM`) | disabled |
 | `extraVolumes` / `extraVolumeMounts` | Mount your media library | `[]` |
 | `ingress.*` | See [`common`](../common) (className / hosts / tls) | disabled |
+| `metrics.enabled` | Run the `plex-exporter` sidecar and add its port to the Service | `false` |
+| `metrics.image.repository` / `tag` / `pullPolicy` | Exporter image (pinned separately from `appVersion`) | `docker.io/kr4t0n/plex-exporter` / `"0.1.0"` / `IfNotPresent` |
+| `metrics.port` | Exporter listen, container and Service port (named `metrics`) | `10065` |
+| `metrics.refreshInterval` | `PLEX_REFRESH_INTERVAL` (positive Go duration; match scrape interval) | `60s` |
+| `metrics.token.existingSecret` / `existingSecretKey` | Separate Secret holding the server's `X-Plex-Token` (required when enabled) | `""` / `PLEX_TOKEN` |
+| `metrics.resources` | Sidecar resource requests and limits | `5m` / `16Mi` req, `64Mi` limit |
+| `metrics.securityContext` | Sidecar container securityContext (distroless nonroot `65532:65532`) | see `values.yaml` |
+| `metrics.serviceMonitor.*` | Prometheus Operator `ServiceMonitor` (`enabled`, `additionalLabels`, `interval`, `scrapeTimeout`) | disabled |
 
 See [`values.yaml`](./values.yaml) for the full list.
 
@@ -55,6 +63,62 @@ See [`values.yaml`](./values.yaml) for the full list.
   ReadWriteOnce config volume, so a rolling update's replacement can never
   start. Expect a short outage on every upgrade. See
   [`common`](../common#update-strategy) for the trade-off.
+
+## Metrics
+
+Setting `metrics.enabled: true` adds a `plex-exporter` sidecar container
+([`kr4t0n/plex-exporter`](https://github.com/kr4t0n/narthex/blob/main/cmd/plex-exporter/README.md))
+to the Plex pod and adds a `metrics` TCP port (default `10065`) to the
+release's Service. It gets no `hostPort`, and the Ingress keeps routing only
+the primary `http` port.
+
+- **Pod loopback.** The sidecar leaves `PLEX_URL` at the exporter's default
+  (`http://127.0.0.1:32400`) and sets no TLS options: it queries Plex over the
+  pod's shared loopback, so the token never leaves the pod. Only `PLEX_TOKEN`,
+  `PLEX_REFRESH_INTERVAL` and `PLEX_EXPORTER_LISTEN_ADDRESS` are set.
+- **One Secret per server.** Each Plex server has its own `accessToken`,
+  obtained with the PIN flow documented in
+  [Getting a token](https://github.com/kr4t0n/narthex/blob/main/cmd/plex-exporter/README.md#getting-a-token).
+  Store each server's token in a Secret of its own and name it in
+  `metrics.token.existingSecret` (key `PLEX_TOKEN` by default). Never put it in
+  the top-level `existingSecret`: that Secret is loaded into the Plex
+  container's environment via `envFrom`, and the chart refuses to render when
+  both point to the same Secret.
+- **Not-ready risk and probes.** In Kubernetes a pod's `ContainersReady`
+  condition requires every container to be ready, so a sidecar that fails to
+  start (missing Secret or key, or invalid config exiting 2) removes the whole
+  pod — Plex included — from its Service and Ingress (the `hostPort` still
+  answers). To limit that risk:
+  - the chart fails at render time when `metrics.enabled` is set without
+    `metrics.token.existingSecret` (or with an invalid `metrics.refreshInterval`,
+    port conflict, or `existingSecret` reuse);
+  - the sidecar has a `livenessProbe` on `/healthz` (which never calls Plex)
+    and **no `readinessProbe`**;
+  - the exporter never exits when Plex is unreachable or rejects a call,
+    reporting `plex_up 0` instead.
+- **ServiceMonitor.** Setting `metrics.serviceMonitor.enabled: true` alongside
+  `metrics.enabled: true` renders a `monitoring.coreos.com/v1` `ServiceMonitor`
+  selecting the release's Service on port `metrics` (`/metrics`). Prometheus
+  sets `job` to the Service name (the release name), keeping releases distinct.
+
+```yaml
+metrics:
+  enabled: true
+  token:
+    existingSecret: plex-metrics-token
+  serviceMonitor:
+    enabled: true
+```
+
+## Upgrading from 0.6.3
+
+`0.6.4` adds the optional `metrics` sidecar (`kr4t0n/plex-exporter` `0.1.0`),
+disabled by default (`metrics.enabled: false`). Plex Media Server stays at
+`1.43.6.11212` (`appVersion` unchanged). No values changes are required: with
+`metrics.enabled: false` the rendered manifests change only in the
+`helm.sh/chart` label (which still rolls the pod under `Recreate`, so expect a
+short outage). To turn metrics on, create a per-server token Secret first and
+set `metrics.enabled: true` and `metrics.token.existingSecret`.
 
 ## Upgrading from 0.6.2 (or 0.2.x)
 

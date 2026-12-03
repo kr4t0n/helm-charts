@@ -1,1 +1,18 @@
+{{- /*
+When metrics.enabled is true, append the metrics port to service.extraPorts
+through a copy of .Values so common.service exposes it on the release's
+Service without mutating .Values or dropping user-supplied service.extraPorts.
+*/ -}}
+{{- $m := .Values.metrics | default dict -}}
+{{- if not $m.enabled -}}
 {{- include "common.service" . }}
+{{- else -}}
+{{- include "plex.validateMetrics" . -}}
+{{- $port := int $m.port -}}
+{{- $metricsPort := dict "name" "metrics" "port" $port "targetPort" "metrics" "protocol" "TCP" -}}
+{{- $values := deepCopy .Values -}}
+{{- $service := $values.service | default dict -}}
+{{- $_ := set $service "extraPorts" (concat ($service.extraPorts | default list) (list $metricsPort)) -}}
+{{- $_ := set $values "service" $service -}}
+{{- include "common.service" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}
+{{- end }}

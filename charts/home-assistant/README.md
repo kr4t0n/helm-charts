@@ -25,7 +25,7 @@ kubectl -n home-assistant port-forward svc/home-assistant 8123:8123
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `linuxserver/homeassistant` |
-| `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
+| `image.tag` | linuxserver build tag and index digest (amd64 and arm64) | `2026.12.0-ls270`, by digest |
 | `service.port` | Web UI port | `8123` |
 | `persistence.size` | Config volume (`/config`) size | `10Gi` |
 | `persistence.storageClass` | StorageClass (empty ⇒ cluster default) | `""` |
@@ -48,7 +48,7 @@ See [`values.yaml`](./values.yaml) for the full list.
 ## Python copy at start (`skipPythonCopy`)
 
 The linuxserver image ships its Python as `/usr/local/lib/python3.X.bak`
-(1.8 GiB in 2026.11.0-ls263, with every integration's dependencies). On every
+(1.9 GiB in 2026.12.0-ls270, with every integration's dependencies). On every
 container start, its `init-config-homeassistant` script moves it back to
 `python3.X` and runs `chown -R abc:abc` on it. The directory sits in an image
 layer, so overlayfs can't rename it: `mv` copies the whole tree into the
@@ -73,7 +73,7 @@ image's, from a ConfigMap named `<release>-s6-overrides`:
 group. A package that root installs under the tree at start (only with
 `DOCKER_MODS` pip packages) stays root-owned, and abc can't change it in place.
 The scripts are copies of one image build's. They're the scripts of
-2026.11.0-ls263 (linuxserver/docker-homeassistant `bc919f9`), so an
+2026.12.0-ls270 (linuxserver/docker-homeassistant `1da6d3f`), so an
 `image.tag` override runs them on another build.
 
 **Image bumps.** Diff

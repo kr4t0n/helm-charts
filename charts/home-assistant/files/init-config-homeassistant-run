@@ -1,6 +1,6 @@
 #!/usr/bin/with-contenv bash
 # shellcheck shell=bash
-# linuxserver/docker-homeassistant bc919f9 (2026.11.0-ls263) init-config-homeassistant/run,
+# linuxserver/docker-homeassistant 1da6d3f (2026.12.0-ls270) init-config-homeassistant/run,
 # except that the image's Python tree is linked, not moved and chowned. See the README.
 
 # migration

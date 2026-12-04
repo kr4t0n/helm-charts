@@ -540,6 +540,20 @@ entries:
     version: 0.0.1
   comfyui:
   - apiVersion: v2
+    appVersion: 0.46.4
+    created: "2026-12-04T07:51:26.270288299Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: aa9b1e36bdad5483c88aa6ff5a0390f27dd9578b189bf5a4ac1035ce5c4b7605
+    name: comfyui
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/comfyui-0.6.2/comfyui-0.6.2.tgz
+    version: 0.6.2
+  - apiVersion: v2
     appVersion: 0.33.1
     created: "2026-10-27T08:34:56.993708433Z"
     dependencies:
@@ -2248,4 +2262,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-04T07:51:00.302657193Z"
+generated: "2026-12-04T07:51:26.270620277Z"

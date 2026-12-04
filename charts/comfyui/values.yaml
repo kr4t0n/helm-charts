@@ -4,15 +4,19 @@
 
 replicaCount: 1
 
+# A singleton on a ReadWriteOnce volume: stop the old pod before starting the new.
+strategy:
+  type: Recreate
+
 image:
   repository: yanwk/comfyui-boot
   pullPolicy: IfNotPresent
-  # CPU-only build (no CUDA/ROCm runtime, ~3.4GB instead of ~10GB). The image
+  # CPU-only build (no CUDA/ROCm runtime, ~3.8GB instead of ~10GB). The image
   # bakes `CLI_ARGS=--cpu`, so torch never looks for a GPU.
   # `cpu` is the rolling tag; this pins the dated build so a pod restart can't
   # silently change ComfyUI versions. NOT the same as appVersion (which is the
   # bundled ComfyUI release), so it has to be set explicitly here.
-  tag: "cpu-20260824"
+  tag: "cpu-20261130@sha256:3d686395b9693fea77eba880a0a82e0f001534434429522cdff4d8c88ddceb45"
 
 service:
   type: ClusterIP

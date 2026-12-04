@@ -22,7 +22,7 @@ kubectl -n comfyui port-forward svc/comfyui 8188:8188
 # http://127.0.0.1:8188
 ```
 
-First start is slow: the image is ~3.4GB to pull, and the entrypoint copies the
+First start is slow: the image is ~3.8GB to pull, and the entrypoint copies the
 bundled ComfyUI into the (empty) PVC before serving.
 
 ## Configuration
@@ -30,7 +30,8 @@ bundled ComfyUI into the (empty) PVC before serving.
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `yanwk/comfyui-boot` |
-| `image.tag` | CPU build tag (dated; `cpu` is the rolling tag) | `cpu-20260824` |
+| `image.tag` | CPU build tag (dated; `cpu` is the rolling tag) and index digest (amd64 only) | `cpu-20261130`, by digest |
+| `strategy` | Deployment update strategy, verbatim | `type: Recreate` |
 | `service.port` | Web UI / API port | `8188` |
 | `persistence.enabled` | Back `/root` with a PVC | `true` |
 | `persistence.size` | PVC size | `20Gi` |
@@ -71,11 +72,16 @@ See [`values.yaml`](./values.yaml) for the full list.
   API calls can run for minutes, so raise your controller's proxy timeouts (for
   ingress-nginx, `nginx.ingress.kubernetes.io/proxy-read-timeout: "600"` and
   `proxy-send-timeout`) via `ingress.annotations`.
-- **Upgrades with a ReadWriteOnce PVC.** The Deployment uses the default rolling
-  update, so the replacement pod can sit in `ContainerCreating` until the old
-  pod releases the volume. Scale to 0 first (or delete the old pod) if an
-  upgrade appears stuck.
+- **`strategy`** defaults to `Recreate`: the pod is a singleton on a
+  ReadWriteOnce volume, and a rolling update starts the replacement while the
+  old pod still holds the volume. Expect a short outage on every upgrade. See
+  [`common`](../common#update-strategy) for the trade-off.
 - **Image version.** `appVersion` is the ComfyUI release bundled in the image
   (the newest stable tag at image build time); `image.tag` is the image's own
   dated CPU build. Bump both together when moving to a newer build, or set
   `image.tag: cpu` to always take the latest.
+- **A new image doesn't update an existing install.** The entrypoint copies the
+  bundled ComfyUI to the volume only when `/root/ComfyUI/main.py` is missing,
+  so a release that already has one keeps its own ComfyUI checkout and
+  `requirements.txt` across image bumps. Update that checkout from
+  ComfyUI-Manager.

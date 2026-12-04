@@ -7,9 +7,9 @@ replicaCount: 1
 image:
   repository: registry
   pullPolicy: IfNotPresent
-  # Empty => the chart's appVersion is used (pins the deploy). This is the same
-  # image `latest` currently resolves to (3.1.x).
-  tag: ""
+  # registry 3.1.3's index (seven platforms), pinned by digest. Bump with
+  # appVersion.
+  tag: "3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469"
 
 service:
   type: ClusterIP

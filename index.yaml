@@ -2126,6 +2126,34 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/transmission-0.6.1/transmission-0.6.1.tgz
     version: 0.6.1
+  wxdl:
+  - apiVersion: v2
+    appVersion: 261123-1
+    created: "2026-12-05T17:01:25.636226736Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: Streams the video behind a WeChat Channels share link, using the
+      kr4t0n/wxdl image built in this repo (wx_channels_download behind a gateway).
+    digest: f817c314f2a99cfdad8a47b2b4137a44724f8d6d6fe317688c3c6e2cb17c3e6f
+    home: https://github.com/ltaoo/wx_channels_download
+    keywords:
+    - wechat
+    - channels
+    - video
+    - stream
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: wxdl
+    sources:
+    - https://github.com/kr4t0n/helm-charts/tree/main/images/wxdl
+    - https://github.com/ltaoo/wx_channels_download
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/wxdl-0.6.1/wxdl-0.6.1.tgz
+    version: 0.6.1
   xray:
   - apiVersion: v2
     appVersion: 26.10.31
@@ -2262,4 +2290,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-04T07:51:26.270620277Z"
+generated: "2026-12-05T17:01:25.636447903Z"

@@ -4,6 +4,9 @@
 # - docker: both FROM lines of images/derper/Dockerfile, tag and digest together.
 #   golang keeps its -alpineX.Y suffix, so an Alpine bump is made by hand.
 #   Merging one republishes kr4t0n/derper:<VERSION> on the new base.
+# - docker: both FROM lines of images/wxdl/Dockerfile, the same way. Merging one
+#   republishes kr4t0n/wxdl:<VERSION>. The upstream release it fetches is bumped
+#   by hand, with its checksums hash (images/wxdl/README.md).
 # Left out: the app images in charts/*/values.yaml and derper's busybox sidecar,
 # since a change there also needs the chart's version bumped (charts/common/README.md).
 version: 2
@@ -26,4 +29,14 @@ updates:
       prefix: "build(deps)"
     groups:
       derper-base-images:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /images/wxdl
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      wxdl-base-images:
         patterns: ["*"]

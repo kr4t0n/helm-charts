@@ -1,0 +1,78 @@
+name: wxdl image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - images/wxdl/**
+      - .github/workflows/wxdl-image.yml
+  pull_request:
+    paths:
+      - images/wxdl/**
+      - .github/workflows/wxdl-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # VERSION is <upstream release>-<image revision>; the build needs only the first part.
+      - name: Read image version
+        id: version
+        run: |
+          image=$(tr -d '[:space:]' < images/wxdl/VERSION)
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "wxdl=${image%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Every event runs the smoke test first, so nothing is pushed unless it passes.
+      - name: Build amd64 for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: images/wxdl
+          platforms: linux/amd64
+          build-args: WXDL_VERSION=${{ steps.version.outputs.wxdl }}
+          load: true
+          tags: wxdl:smoke
+
+      - name: Smoke test
+        env:
+          WXDL_VERSION: ${{ steps.version.outputs.wxdl }}
+        run: sh images/wxdl/smoke.sh wxdl:smoke "$WXDL_VERSION"
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME || github.repository_owner }}/wxdl
+          # A new revision gets a new tag, so a node that cached an older build
+          # never runs it under the new tag; the sha tag traces a build to its commit.
+          tags: |
+            type=raw,value=${{ steps.version.outputs.image }}
+            type=sha
+
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: images/wxdl
+          platforms: linux/amd64,linux/arm64
+          build-args: WXDL_VERSION=${{ steps.version.outputs.wxdl }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

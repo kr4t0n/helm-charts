@@ -6,6 +6,8 @@
   each with its own build workflow:
   - `images/derper`: Tailscale DERP relay (`kr4t0n/derper`), see its README.
   - `images/aria2`: aria2 with the AriaNg web UI (`kr4t0n/aria2`), see its README.
+  - `images/wxdl`: wx_channels_download behind a gateway that streams a WeChat
+    Channels share link's video (`kr4t0n/wxdl`), see its README.
 
 ## Setup
 

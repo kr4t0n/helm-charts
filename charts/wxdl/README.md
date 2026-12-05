@@ -71,6 +71,7 @@ a post has none. `HEAD` and `Range` work, so players can seek.
 | `tmpVolume.sizeLimit` | `/tmp` | `16Mi` |
 | `resources` | Requests and limits | `10m` CPU and `96Mi` requested, `256Mi` limit |
 | `extraEnvs` | Extra env vars (`WXDL_CACHE_TTL`, `WXDL_ALLOWED_HOSTS`, `TZ`) | `[]` |
+| `automountServiceAccountToken` | Mount the ServiceAccount's API token | `false` |
 
 See [`values.yaml`](./values.yaml) for the full list.
 
@@ -93,7 +94,9 @@ it again, but every new link is a new lookup.
   ```
 
 - **Exposure needs the token.** The chart refuses to render an ingress, a
-  `NodePort` or `LoadBalancer` Service, or a `hostPort` without it.
+  `NodePort` or `LoadBalancer` Service, or `service.hostPort: true` without
+  it. It doesn't check `extraPorts`, so an entry there with a `hostPort`
+  renders without the token: set the token before adding one.
 - **A NetworkPolicy is not part of the chart.** It restricts callers only on a
   CNI that enforces NetworkPolicy, and flannel, for one, doesn't. Where yours
   does, a policy admitting only the callers' pods on the gateway's port is a
@@ -107,6 +110,10 @@ it again, but every new link is a new lookup.
   `hostNetwork` pod on that node could reach it. The chart refuses
   `hostNetwork: true`, and `command` or `args`, which would replace the
   gateway.
+- **No API token in the pod.** The chart sets
+  `automountServiceAccountToken: false` (from `common` 0.6.3), so the files
+  upstream's API can serve hold no Kubernetes credential. Neither the gateway
+  nor upstream calls the Kubernetes API.
 - **A new cookie needs a pod restart.** The gateway writes the cookie into
   upstream's config once, at start. The Yuanbao cookie lasts about a month
   (upstream's docs). After updating the Secret, run

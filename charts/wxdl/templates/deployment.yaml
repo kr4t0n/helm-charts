@@ -3,8 +3,9 @@ The gateway reads the cookie and the token from files and keeps upstream's
 unauthenticated API on 127.0.0.1. So the chart mounts both Secrets as files,
 puts /data (upstream's config, which holds the cookie) on a memory-backed
 emptyDir, and refuses the values that would bypass the gateway, put upstream's
-loopback on the node, or expose the gateway beyond the cluster without the
-token. The chart's volumes, mounts and env vars reach common.deployment through
+loopback on the node, or expose the gateway through an ingress, a non-ClusterIP
+Service or service.hostPort without the token (extraPorts isn't checked). The
+chart's volumes, mounts and env vars reach common.deployment through
 a copy of the values, ahead of the user's own, and .Values stays untouched.
 */ -}}
 {{- include "wxdl.validate" . -}}

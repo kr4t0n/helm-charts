@@ -13,9 +13,10 @@ gateway on `8080` is the one port to publish.
 
 - **Version:** `VERSION` holds `<upstream release>-<image revision>`, which is
   also the image tag (e.g. `kr4t0n/wxdl:261123-1` for upstream's `v261123`). Bump
-  the revision for every change that ships a new image; never re-push a tag,
-  since nodes with `IfNotPresent` keep their cached copy. A `sha-<commit>` tag is
-  pushed alongside.
+  the revision for every change to the image's own files. A merged Dependabot
+  base-image bump, or a change to the workflow, rebuilds and republishes the same
+  tag, and nodes with `IfNotPresent` keep their cached copy, so the chart pins
+  the image by its index digest. A `sha-<commit>` tag is pushed alongside.
 - **Upstream binary:** the release tarball for the target arch, checked against
   the release's `checksums.txt`, whose own sha256 is pinned in the `Dockerfile`.
   It is UPX-packed and built by upstream with Go 1.20, so image scanners can't

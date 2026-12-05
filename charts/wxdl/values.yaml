@@ -1,0 +1,109 @@
+# Default values for wxdl.
+# Rendering is delegated to the `common` library chart; templates/deployment.yaml
+# adds the cookie and token files, /data and /tmp. See charts/common for the rest.
+#
+# One port: the gateway's /v1/stream and /healthz. Upstream's own API stays on
+# 127.0.0.1 inside the pod. See images/wxdl.
+
+replicaCount: 1
+
+image:
+  repository: kr4t0n/wxdl
+  pullPolicy: IfNotPresent
+  # 261123-1's index (amd64 and arm64), pinned by digest. Bump with appVersion.
+  tag: "261123-1@sha256:4fb9936f4b10945e4db26b7a0c6d96e34febf6eaa921ccda1d0ec8c62e3649ad"
+
+service:
+  type: ClusterIP
+  # The gateway listens here (WXDL_LISTEN follows it).
+  port: 8080
+
+# The Yuanbao web cookie upstream resolves share links with. Required: a Secret
+# whose key holds the cookie on one line, mounted as a file.
+sphCookie:
+  existingSecret: ""
+  key: cookie
+
+# A bearer token for /v1/stream, at least 16 characters, from a Secret. Off while
+# existingSecret is empty. Required for an ingress, a NodePort or LoadBalancer
+# Service, or a hostPort.
+token:
+  existingSecret: ""
+  key: token
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  #   - host: wxdl.example.com
+  tls: []
+  #   - hosts:
+  #       - wxdl.example.com
+  #     secretName: wxdl-tls   # optional; omit when the controller manages certs
+
+# /data holds upstream's config (with the cookie), its SQLite database and PID
+# file, under 1 MiB in testing. It is memory-backed, so it counts against the
+# memory limit.
+dataVolume:
+  sizeLimit: 16Mi
+
+# /tmp, disk-backed. Nothing was written there in testing.
+tmpVolume:
+  sizeLimit: 16Mi
+
+# /healthz answers 200 once upstream does, and waits up to 2 s for it.
+probes:
+  startup:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 2
+    timeoutSeconds: 3
+    failureThreshold: 30
+  readiness:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 10
+    timeoutSeconds: 3
+  liveness:
+    httpGet: { path: /healthz, port: http }
+    periodSeconds: 30
+    timeoutSeconds: 3
+
+# Measured on the published image: 84 MiB at peak after 200 lookups (upstream
+# 73 MiB, gateway 11 MiB), and the gateway stayed under 11 MiB while streaming.
+resources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  # Makes the mounted cookie and token files readable for uid 65532.
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# Additional environment variables, e.g. WXDL_CACHE_TTL or WXDL_ALLOWED_HOSTS
+# (images/wxdl/README.md). The chart sets WXDL_LISTEN, WXDL_DATA_DIR,
+# WXDL_SPH_COOKIE_FILE and WXDL_TOKEN_FILE itself.
+extraEnvs: []
+  # - name: TZ
+  #   value: "Asia/Shanghai"
+
+extraVolumes: []
+extraVolumeMounts: []
+
+podAnnotations: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

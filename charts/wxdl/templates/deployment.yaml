@@ -1,0 +1,36 @@
+{{- /*
+The gateway reads the cookie and the token from files and keeps upstream's
+unauthenticated API on 127.0.0.1. So the chart mounts both Secrets as files,
+puts /data (upstream's config, which holds the cookie) on a memory-backed
+emptyDir, and refuses the values that would bypass the gateway, put upstream's
+loopback on the node, or expose the gateway beyond the cluster without the
+token. The chart's volumes, mounts and env vars reach common.deployment through
+a copy of the values, ahead of the user's own, and .Values stays untouched.
+*/ -}}
+{{- include "wxdl.validate" . -}}
+{{- $cookie := .Values.sphCookie | default dict -}}
+{{- $token := .Values.token | default dict -}}
+
+{{- $volumes := list
+  (dict "name" "data" "emptyDir" (dict "medium" "Memory" "sizeLimit" (dig "sizeLimit" "16Mi" (.Values.dataVolume | default dict))))
+  (dict "name" "tmp" "emptyDir" (dict "sizeLimit" (dig "sizeLimit" "16Mi" (.Values.tmpVolume | default dict))))
+  (dict "name" "sph-cookie" "secret" (dict "secretName" (toString $cookie.existingSecret) "defaultMode" 288 "items" (list (dict "key" (toString ($cookie.key | default "cookie")) "path" "cookie")))) -}}
+{{- $mounts := list
+  (dict "name" "data" "mountPath" "/data")
+  (dict "name" "tmp" "mountPath" "/tmp")
+  (dict "name" "sph-cookie" "mountPath" "/run/secrets/wxdl-sph-cookie" "readOnly" true) -}}
+{{- $envs := list
+  (dict "name" "WXDL_LISTEN" "value" (printf ":%v" .Values.service.port))
+  (dict "name" "WXDL_DATA_DIR" "value" "/data")
+  (dict "name" "WXDL_SPH_COOKIE_FILE" "value" "/run/secrets/wxdl-sph-cookie/cookie") -}}
+{{- if $token.existingSecret -}}
+{{- $volumes = append $volumes (dict "name" "token" "secret" (dict "secretName" (toString $token.existingSecret) "defaultMode" 288 "items" (list (dict "key" (toString ($token.key | default "token")) "path" "token")))) -}}
+{{- $mounts = append $mounts (dict "name" "token" "mountPath" "/run/secrets/wxdl-token" "readOnly" true) -}}
+{{- $envs = append $envs (dict "name" "WXDL_TOKEN_FILE" "value" "/run/secrets/wxdl-token/token") -}}
+{{- end -}}
+
+{{- $values := merge (dict
+  "extraVolumes" (concat $volumes (.Values.extraVolumes | default list))
+  "extraVolumeMounts" (concat $mounts (.Values.extraVolumeMounts | default list))
+  "extraEnvs" (concat $envs (.Values.extraEnvs | default list))) .Values -}}
+{{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}

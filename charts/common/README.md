@@ -80,6 +80,7 @@ charts depend on it and call its named templates from one-line stubs.
 | `hostNetwork` / `dnsPolicy`  | Pod networking (0.6.0)                                  | unset          |
 | `shareProcessNamespace`      | One PID namespace for all containers (0.6.0)            | unset          |
 | `priorityClassName`          | Pod priority class (0.6.0)                              | unset          |
+| `automountServiceAccountToken` | Mount the ServiceAccount's API token in the pod; `false` keeps it out (0.6.3) | unset (Kubernetes' default) |
 
 ### Init containers
 
@@ -198,6 +199,25 @@ Three things that bite in practice:
 Fields set at both levels are resolved by Kubernetes, not this library: the
 container-level value wins for the container, while `fsGroup` is pod-only and
 has no container-level equivalent.
+
+### ServiceAccount token
+
+The library sets no `serviceAccountName`, so the pod runs as its namespace's
+`default` ServiceAccount. Leave `automountServiceAccountToken` unset to keep
+Kubernetes' default: the pod follows that ServiceAccount's own setting, and
+when it sets none, every container gets the ServiceAccount's API token at
+`/var/run/secrets/kubernetes.io/serviceaccount`.
+
+```yaml
+automountServiceAccountToken: false
+```
+
+Set `false` for an app that never calls the Kubernetes API, so that a bug
+letting a caller read files in the pod can't hand out a cluster credential.
+The pod's value wins over the ServiceAccount's, so `true` mounts the token even
+where the ServiceAccount opts out. The value must be a boolean: anything else
+fails the render, and `null` counts as unset. The field sits in the pod
+template, so changing it rolls the pod.
 
 ### Update strategy
 

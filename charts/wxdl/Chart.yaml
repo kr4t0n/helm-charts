@@ -4,7 +4,7 @@ description: Streams the video behind a WeChat Channels share link, using the kr
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.1
+version: 0.6.2
 # The image version in images/wxdl/VERSION (<upstream release>-<image revision>).
 # values.yaml image.tag pins it by index digest, since a rebuild republishes the tag.
 appVersion: "261123-1"
@@ -23,5 +23,5 @@ maintainers:
 
 dependencies:
   - name: common
-    version: ">=0.6.0 <0.7.0"
+    version: ">=0.6.3 <0.7.0"
     repository: file://../common

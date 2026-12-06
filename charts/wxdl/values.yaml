@@ -26,7 +26,8 @@ sphCookie:
 
 # A bearer token for /v1/stream, at least 16 characters, from a Secret. Off while
 # existingSecret is empty. Required for an ingress, a NodePort or LoadBalancer
-# Service, or a hostPort.
+# Service, or service.hostPort. A hostPort in extraPorts isn't checked: set the
+# token before adding one.
 token:
   existingSecret: ""
   key: token
@@ -85,6 +86,9 @@ podSecurityContext:
   fsGroup: 65532
   seccompProfile:
     type: RuntimeDefault
+
+# Upstream's GET /api/file serves any file it can read, and nothing here calls the Kubernetes API.
+automountServiceAccountToken: false
 
 securityContext:
   allowPrivilegeEscalation: false

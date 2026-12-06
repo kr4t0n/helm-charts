@@ -24,6 +24,7 @@ application chart. Per-app variation is driven entirely by values:
   hostNetwork / dnsPolicy             optional pod networking
   shareProcessNamespace               optional; lets sidecars signal the app
   priorityClassName                   optional pod priority class
+  automountServiceAccountToken        optional; false keeps the API token out
   podAnnotations / imagePullSecrets   optional pod-level settings
   nodeSelector / tolerations / affinity
 
@@ -83,6 +84,15 @@ spec:
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- /* `if` or `with` would drop false, the value this is set for. */}}
+      {{- if hasKey .Values "automountServiceAccountToken" }}
+      {{- $automount := .Values.automountServiceAccountToken }}
+      {{- if kindIs "bool" $automount }}
+      automountServiceAccountToken: {{ $automount }}
+      {{- else if not (kindIs "invalid" $automount) }}
+      {{- fail "automountServiceAccountToken must be true or false, or unset for the Kubernetes default" }}
+      {{- end }}
       {{- end }}
       {{- with .Values.priorityClassName }}
       priorityClassName: {{ . }}

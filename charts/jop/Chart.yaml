@@ -1,0 +1,25 @@
+apiVersion: v2
+name: jop
+description: JOP, a personal transfer queue that imports magnets into 115, downloads them through aria2 and files them into a library with Javalin-style NFO and artwork.
+
+type: application
+# Minor follows the common library's minor; the patch counts this chart's releases.
+version: 0.6.0
+# The kr4t0n/jop image tag (the JOP release tag without its leading v).
+# The deployed image tag while values.yaml image.tag is empty.
+appVersion: "0.0.3"
+home: https://hub.docker.com/r/kr4t0n/jop
+keywords:
+  - "115"
+  - aria2
+  - downloader
+  - nfo
+  - javalin
+maintainers:
+  - name: kr4t0n
+    url: https://github.com/kr4t0n
+
+dependencies:
+  - name: common
+    version: ">=0.6.3 <0.7.0"
+    repository: file://../common

@@ -1,0 +1,12 @@
+{{- /*
+JOP reads its port from JOP_PORT, so the chart sets it from service.port, and
+the read-only root filesystem gets a writable /tmp. Both reach common.deployment
+through a copy of the values, ahead of the user's own, and .Values stays
+untouched.
+*/ -}}
+{{- include "jop.validate" . -}}
+{{- $values := merge (dict
+  "extraVolumes" (prepend (.Values.extraVolumes | default list) (dict "name" "tmp" "emptyDir" (dict "sizeLimit" (dig "sizeLimit" "64Mi" (.Values.tmpVolume | default dict)))))
+  "extraVolumeMounts" (prepend (.Values.extraVolumeMounts | default list) (dict "name" "tmp" "mountPath" "/tmp"))
+  "extraEnvs" (prepend (.Values.extraEnvs | default list) (dict "name" "JOP_PORT" "value" (toString .Values.service.port)))) .Values -}}
+{{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}

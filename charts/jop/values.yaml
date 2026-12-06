@@ -1,0 +1,173 @@
+# Default values for jop.
+# Rendering is delegated to the `common` library chart; templates/deployment.yaml
+# adds JOP_PORT and /tmp, and templates/_helpers.tpl refuses values JOP can't
+# start with. See charts/common for the rest.
+#
+# One port serves the dashboard (/) and the token-protected API (/api/) that
+# the browser extension calls.
+
+# JOP keeps its queue in SQLite and runs one process per database, so the chart
+# refuses more than 1.
+replicaCount: 1
+
+image:
+  repository: kr4t0n/jop
+  pullPolicy: IfNotPresent
+  # Empty => the chart's appVersion is used (pins the deploy). The image also
+  # carries immutable `sha-<commit>` tags.
+  tag: ""
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# A singleton on a ReadWriteOnce volume: stop the old pod before starting the new.
+strategy:
+  type: Recreate
+
+service:
+  type: ClusterIP
+  # JOP listens here (the chart sets JOP_PORT to match).
+  port: 4310
+
+# A browser on another machine reaches JOP through this, over HTTPS.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  #   - host: jop.example.com
+  tls: []
+  #   - hosts:
+  #       - jop.example.com
+  #     secretName: jop-tls   # optional; omit when the controller manages certs
+
+persistence:
+  enabled: true
+  # Cluster default StorageClass when empty. Keep the data volume off NFS and
+  # other network filesystems, where SQLite's file locking is unreliable.
+  storageClass: ""
+  size: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  volumes:
+    # The SQLite database with its WAL files, and .env.connections: the
+    # settings saved in the dashboard and the rotated 115 tokens. PVC <release>.
+    # Keep the mountPath: the image opens data/jop.sqlite under /app.
+    data:
+      mountPath: /app/data
+      claimNameSuffix: ""
+      # Mount a pre-existing claim instead of creating one:
+      # existingClaim: my-jop-data
+    # The volume aria2 downloads to, for library organization. Point
+    # ARIA2_DOWNLOAD_DIR and JOP_MEDIA_ROOT at it in extraEnvs. Read the
+    # README's "Library organization" before mounting a shared NFS volume.
+    # media:
+    #   existingClaim: library
+    #   mountPath: /library
+
+# JOP has no health endpoint. / serves the dashboard without the token, once
+# the database is open and the port is bound.
+probes:
+  startup:
+    httpGet: { path: /, port: http }
+    periodSeconds: 2
+    failureThreshold: 30
+  readiness:
+    httpGet: { path: /, port: http }
+    periodSeconds: 10
+  liveness:
+    httpGet: { path: /, port: http }
+    periodSeconds: 30
+    timeoutSeconds: 3
+
+# 72 MiB idle, measured on 0.0.2. Organizing a title also decodes and crops its
+# artwork.
+resources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
+  # limits:
+  #   memory: 512Mi
+
+# uid 1000 is the image's own user. gid 100 matches the javalin chart and an
+# aria2 run with PUID 1000 / PGID 100, so JOP can move what aria2 downloads.
+# fsGroup makes a fresh data PVC writable, but it applies to every volume in
+# the pod: before mounting a shared NFS volume, see the README.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 100
+  fsGroup: 100
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# Nothing here calls the Kubernetes API.
+automountServiceAccountToken: false
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# The chart's /tmp, for the read-only root filesystem.
+tmpVolume:
+  sizeLimit: 64Mi
+
+# Load ALL keys of an existing Secret as environment variables. Required unless
+# extraEnvs sets JOP_TOKEN: the Secret holds JOP_TOKEN (24+ characters), and
+# optionally P115_ACCESS_TOKEN, P115_REFRESH_TOKEN, ARIA2_RPC_SECRET and
+# PLEX_TOKEN.
+existingSecret:
+  enabled: false
+  name: ""
+
+# Additional environment variables. The chart sets JOP_PORT itself. Settings
+# saved in the dashboard's Connections override the 115, aria2 and Plex ones
+# from the next restart.
+#
+# ARIA2_RPC_URL and PLEX_URL take HTTPS, or plain HTTP to a cluster or private
+# address such as http://<service>.<namespace>.svc. JOP exits at startup on
+# plain HTTP to any other host.
+extraEnvs: []
+  # - name: TZ
+  #   value: "Asia/Shanghai"
+  # - name: ARIA2_RPC_URL
+  #   value: "http://aria2.downloader.svc:8080/jsonrpc"
+  # # The download directory as aria2 sees it...
+  # - name: ARIA2_DOWNLOAD_DIR
+  #   value: /library/downloads
+  # # ...and as JOP sees it, under persistence.volumes.media.
+  # - name: JOP_MEDIA_ROOT
+  #   value: /library/downloads
+  # # Organized titles. Defaults to JOP_MEDIA_ROOT/outputs.
+  # - name: JOP_OUTPUTS_DIR
+  #   value: /library/outputs
+  # - name: PLEX_URL
+  #   value: "http://plex.media.svc:32400"
+  # # Node's fetch reads HTTPS_PROXY only with NODE_USE_ENV_PROXY, e.g. when
+  # # JavDB is unreachable from the cluster. Keep 115 direct: it may bind a
+  # # download URL to the address that resolved it, and aria2 fetches it.
+  # - name: NODE_USE_ENV_PROXY
+  #   value: "1"
+  # - name: HTTPS_PROXY
+  #   value: "http://proxy.example.com:8080"
+  # - name: NO_PROXY
+  #   value: ".115.com,.svc,.cluster.local,localhost,127.0.0.1"
+
+extraVolumes: []
+extraVolumeMounts: []
+
+# Free-form initContainers, e.g. to own the data PVC when fsGroup is off (README).
+extraInitContainers: []
+
+podAnnotations: {}
+
+# The image is multi-arch (amd64 + arm64). Schedule JOP where its egress
+# address matches aria2's (README).
+nodeSelector: {}
+tolerations: []
+affinity: {}

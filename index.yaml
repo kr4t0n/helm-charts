@@ -597,6 +597,20 @@ entries:
     version: 0.1.0
   common:
   - apiVersion: v2
+    created: "2026-12-06T01:58:54.221508072Z"
+    description: Shared template library for kr4t0n's self-hosted application charts.
+      Provides the deployment / service / ingress / pvc / labels boilerplate so each
+      application chart only has to supply values. Not installable on its own.
+    digest: 00580bf3727993deaf8bb5b7fb0c3be5e7d358351d50e5e1c09f0dae5ebc3a8b
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: common
+    type: library
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/common-0.6.3/common-0.6.3.tgz
+    version: 0.6.3
+  - apiVersion: v2
     created: "2026-12-03T09:40:45.089376781Z"
     description: Shared template library for kr4t0n's self-hosted application charts.
       Provides the deployment / service / ingress / pvc / labels boilerplate so each
@@ -2129,6 +2143,33 @@ entries:
   wxdl:
   - apiVersion: v2
     appVersion: 261123-1
+    created: "2026-12-06T01:58:54.395188259Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.3 <0.7.0'
+    description: Streams the video behind a WeChat Channels share link, using the
+      kr4t0n/wxdl image built in this repo (wx_channels_download behind a gateway).
+    digest: d96fc8c93831f6dee86d1dc7993ee9b0e1ddf9a28b1330eb57822d0f1bc8e37c
+    home: https://github.com/ltaoo/wx_channels_download
+    keywords:
+    - wechat
+    - channels
+    - video
+    - stream
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: wxdl
+    sources:
+    - https://github.com/kr4t0n/helm-charts/tree/main/images/wxdl
+    - https://github.com/ltaoo/wx_channels_download
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/wxdl-0.6.2/wxdl-0.6.2.tgz
+    version: 0.6.2
+  - apiVersion: v2
+    appVersion: 261123-1
     created: "2026-12-05T17:01:25.636226736Z"
     dependencies:
     - name: common
@@ -2290,4 +2331,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-05T17:01:25.636447903Z"
+generated: "2026-12-06T01:58:54.395433776Z"

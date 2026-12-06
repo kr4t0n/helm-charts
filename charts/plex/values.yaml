@@ -133,11 +133,15 @@ metrics:
   image:
     repository: docker.io/kr4t0n/plex-exporter
     # Pinned separately from the chart's appVersion, which tracks Plex.
-    tag: "0.1.0"
+    tag: "0.1.1"
     pullPolicy: IfNotPresent
   # Container and Service port name is "metrics" (never exposed on hostPort or Ingress).
   port: 10065
-  # Positive Go duration with a unit (PLEX_REFRESH_INTERVAL); match serviceMonitor.interval.
+  # Positive Go duration with a unit (PLEX_REFRESH_INTERVAL); match
+  # serviceMonitor.interval and keep both at 60s or less: Plex's bandwidth
+  # statistics hold about the last two minutes, so when successful refreshes
+  # are more than about two minutes apart, plex_sent_bytes_total never counts
+  # the seconds that dropped out in between.
   refreshInterval: 60s
   # The server's X-Plex-Token, required when metrics.enabled is true. Must live
   # in a Secret of its own — never existingSecret (whose keys are all loaded into Plex).

@@ -35,9 +35,9 @@ kubectl -n media port-forward svc/plex 32400:32400
 | `extraVolumes` / `extraVolumeMounts` | Mount your media library | `[]` |
 | `ingress.*` | See [`common`](../common) (className / hosts / tls) | disabled |
 | `metrics.enabled` | Run the `plex-exporter` sidecar and add its port to the Service | `false` |
-| `metrics.image.repository` / `tag` / `pullPolicy` | Exporter image (pinned separately from `appVersion`) | `docker.io/kr4t0n/plex-exporter` / `"0.1.0"` / `IfNotPresent` |
+| `metrics.image.repository` / `tag` / `pullPolicy` | Exporter image (pinned separately from `appVersion`) | `docker.io/kr4t0n/plex-exporter` / `"0.1.1"` / `IfNotPresent` |
 | `metrics.port` | Exporter listen, container and Service port (named `metrics`) | `10065` |
-| `metrics.refreshInterval` | `PLEX_REFRESH_INTERVAL` (positive Go duration; match scrape interval) | `60s` |
+| `metrics.refreshInterval` | `PLEX_REFRESH_INTERVAL` (positive Go duration; match scrape interval, at most `60s` for `plex_sent_bytes_total`) | `60s` |
 | `metrics.token.existingSecret` / `existingSecretKey` | Separate Secret holding the server's `X-Plex-Token` (required when enabled) | `""` / `PLEX_TOKEN` |
 | `metrics.resources` | Sidecar resource requests and limits | `5m` / `16Mi` req, `64Mi` limit |
 | `metrics.securityContext` | Sidecar container securityContext (distroless nonroot `65532:65532`) | see `values.yaml` |
@@ -94,8 +94,17 @@ the primary `http` port.
     port conflict, or `existingSecret` reuse);
   - the sidecar has a `livenessProbe` on `/healthz` (which never calls Plex)
     and **no `readinessProbe`**;
-  - the exporter never exits when Plex is unreachable or rejects a call,
-    reporting `plex_up 0` instead.
+  - the exporter never exits when Plex is unreachable or rejects a call
+    (reporting `plex_up 0` on a failed refresh, or leaving
+    `plex_sent_bytes_total` out while keeping `plex_up 1` when only the
+    bandwidth statistics call fails).
+- **Refresh interval.** Match `metrics.refreshInterval`
+  (`PLEX_REFRESH_INTERVAL`) to `metrics.serviceMonitor.interval` (the scrape
+  interval), and keep both at `60s` or less (the default). Plex's bandwidth
+  statistics hold about the last two minutes of per-second rows, so when
+  successful refreshes are more than about two minutes apart, the seconds
+  between them have left Plex's answer and are never counted in
+  `plex_sent_bytes_total`.
 - **ServiceMonitor.** Setting `metrics.serviceMonitor.enabled: true` alongside
   `metrics.enabled: true` renders a `monitoring.coreos.com/v1` `ServiceMonitor`
   selecting the release's Service on port `metrics` (`/metrics`). Prometheus
@@ -109,6 +118,21 @@ metrics:
   serviceMonitor:
     enabled: true
 ```
+
+## Upgrading from 0.6.4
+
+`0.6.5` moves the optional `metrics` sidecar (`metrics.image.tag`) from
+`kr4t0n/plex-exporter` `0.1.0` to `0.1.1`, which adds the
+`plex_sent_bytes_total{location}` counter read from Plex's bandwidth
+statistics. Plex Media Server stays at `1.43.6.11212` (`appVersion`
+unchanged). No values changes are required: both `metrics.refreshInterval`
+and `metrics.serviceMonitor.interval` already default to `60s`, within the
+`60s` ceiling documented under [Metrics](#metrics). If you raised either
+interval above `60s`, lower it to `60s` or less so refreshes do not fall
+more than about two minutes apart and drop seconds from
+`plex_sent_bytes_total`. The upgrade updates the `helm.sh/chart`
+label (and the sidecar image when `metrics.enabled: true`), which rolls the
+pod under `Recreate`, so expect a short outage.
 
 ## Upgrading from 0.6.3
 

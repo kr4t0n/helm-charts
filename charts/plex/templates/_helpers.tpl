@@ -55,7 +55,7 @@ settings at render time.
 {{- end -}}
 {{- $interval := toString $m.refreshInterval -}}
 {{- if not (and (regexMatch "^\\+?(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|ms|s|m|h))+$" $interval) (regexMatch "[1-9]" $interval)) -}}
-{{- fail (printf "plex: metrics.refreshInterval must be a positive Go duration with a unit, such as 60s or 5m, got %q" $interval) -}}
+{{- fail (printf "plex: metrics.refreshInterval must be a positive Go duration with a unit, such as 30s or 60s, got %q" $interval) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

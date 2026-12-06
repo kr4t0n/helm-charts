@@ -1,0 +1,4 @@
+# Values for CI rendering: jop refuses to render without JOP_TOKEN.
+existingSecret:
+  enabled: true
+  name: jop-ci

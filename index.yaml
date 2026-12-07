@@ -220,6 +220,20 @@ entries:
   calibre-web:
   - apiVersion: v2
     appVersion: 0.6.27
+    created: "2026-12-07T07:05:32.939114454Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: 1f01fc52a362e93de9be45763ff5e3d51f3a605f6349f76419126d322daad754
+    name: calibre-web
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/calibre-web-0.6.5/calibre-web-0.6.5.tgz
+    version: 0.6.5
+  - apiVersion: v2
+    appVersion: 0.6.27
     created: "2026-11-30T05:24:55.004459441Z"
     dependencies:
     - name: common
@@ -2386,4 +2400,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-07T07:04:43.938868241Z"
+generated: "2026-12-07T07:05:32.939286633Z"

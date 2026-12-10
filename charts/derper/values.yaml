@@ -12,8 +12,9 @@ image:
   repository: kr4t0n/derper
   pullPolicy: IfNotPresent
   # Set explicitly (not left to appVersion) so a stale appVersion can't
-  # downgrade it. Tags are bare Tailscale versions.
-  tag: "1.104.2"
+  # downgrade it. Tags are bare Tailscale versions. The index (amd64 and
+  # arm64) is pinned by digest, since a rebuild republishes the same tag.
+  tag: "1.104.2@sha256:2d840d0b3004c0e42167c2bdff8337832b8e3b900d91c8e530465f8efe207b01"
 
 # Public DNS name of this DERP node. Required: derper only completes TLS
 # handshakes whose SNI matches it, and the certificate is issued for it.

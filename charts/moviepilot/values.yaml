@@ -11,8 +11,9 @@ strategy:
 image:
   repository: jxxghp/moviepilot-v3
   pullPolicy: IfNotPresent
-  # Empty => the chart's appVersion is used (pins the deploy).
-  tag: ""
+  # MoviePilot 3.3.3's index (amd64 and arm64), pinned by digest. Bump with
+  # appVersion.
+  tag: "3.3.3@sha256:e30aa16eddc0e6c764d06e611a1383ae525a02a70f55aa8c63e6f195de0d7743"
 
 service:
   type: ClusterIP

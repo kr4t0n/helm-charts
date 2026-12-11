@@ -25,7 +25,7 @@ kubectl -n moviepilot port-forward svc/moviepilot 8080:8080
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `jxxghp/moviepilot-v3` |
-| `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.3`, by digest |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8080` |
 | `persistence.size` | Config volume (`/config`) size | `4Gi` |
@@ -43,8 +43,8 @@ See [`values.yaml`](./values.yaml) for the full list.
   `4Gi`). V3 caches its browser (CloakBrowser) on it too, in
   `/config/.browser/cloakbrowser`, unless `CLOAKBROWSER_CACHE_DIR` points
   elsewhere.
-- **Image version**: pinned to `appVersion` 3.2.6 of the `moviepilot-v3`
-  image. Not the `moviepilot-v3t` free-threaded build, which upstream calls
+- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.3 index (amd64
+  and arm64) by digest. Not the `moviepilot-v3t` free-threaded build, which upstream calls
   experimental. Chart 0.6.1 and older ran the `moviepilot-v2` image; see
   [Upgrading from V2](#upgrading-from-v2).
 - **Update strategy**: `Recreate`, so the old pod stops before the new one
@@ -61,6 +61,15 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Upgrading
 
+- **To 0.6.5 (MoviePilot 3.2.6 → 3.3.3):** the first 3.3.3 start migrates the
+  database one way. Several of the new schema revisions refuse to downgrade,
+  and 3.2.6 won't start on a database revision it doesn't know, so the way
+  back to 0.6.4 is a copy of the database taken before the upgrade. Take one
+  with no MoviePilot pod running (`/config/user.db` on the default SQLite), or
+  set `DB_BACKUP_ENABLE: "true"` so MoviePilot copies it to
+  `/config/database_backup` before migrating (off by default). Channels that
+  inherited the global auto-download setting come out of the migration with it
+  off; turn it back on per channel.
 - **To 0.6.4:** the chart no longer creates `<release>-playwright`. V3 never
   writes to `/moviepilot/.cache/ms-playwright`; its browser cache is on the
   config volume. Upgrading makes Helm delete the PVC. If its PersistentVolume's

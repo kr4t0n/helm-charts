@@ -930,6 +930,20 @@ entries:
     version: 0.6.1
   home-assistant:
   - apiVersion: v2
+    appVersion: 2026.12.2
+    created: "2026-12-11T07:18:12.719035624Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: 620c5d666a6b93848d0f6ed5ce13fa97abc18fdf3867368262a17f7965892bdb
+    name: home-assistant
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/home-assistant-0.6.5/home-assistant-0.6.5.tgz
+    version: 0.6.5
+  - apiVersion: v2
     appVersion: 2026.12.0
     created: "2026-12-03T08:59:39.476967714Z"
     dependencies:
@@ -2449,4 +2463,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-10T09:33:21.38927695Z"
+generated: "2026-12-11T07:18:12.71922457Z"

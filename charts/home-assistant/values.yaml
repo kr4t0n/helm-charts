@@ -7,9 +7,9 @@ replicaCount: 1
 image:
   repository: linuxserver/homeassistant
   pullPolicy: IfNotPresent
-  # linuxserver's 2026.12.0-ls270 index (amd64 and arm64), pinned by digest.
+  # linuxserver's 2026.12.2-ls273 index (amd64 and arm64), pinned by digest.
   # Bump with appVersion.
-  tag: "2026.12.0-ls270@sha256:5df7583f10ff4ca2949a5dc8f8fd24c0b9c10337e5c753fcd352e6fe2fc7fc0d"
+  tag: "2026.12.2-ls273@sha256:8a8008c0fc9a133f9ccd8390c5ffc4270e32c7deae8c7f62508afd2f8b4b16d7"
 
 service:
   type: ClusterIP

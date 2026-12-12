@@ -24,7 +24,7 @@ kubectl -n registry port-forward svc/registry 5000:5000
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `registry` |
-| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.1.3`, by digest |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.1.4`, by digest |
 | `service.port` | Registry port | `5000` |
 | `service.hostPort` | Also bind `service.port` on the node | `false` |
 | `service.hostIP` | With `service.hostPort`, the node address to bind | unset (every address) |
@@ -52,5 +52,5 @@ See [`values.yaml`](./values.yaml) for the full list.
   that node.
 - **Config** is via `REGISTRY_*` environment variables (`extraEnvs`), e.g.
   `REGISTRY_STORAGE_DELETE_ENABLED=true` to allow image deletion.
-- **Image version**: `image.tag` pins the `registry` 3.1.3 index by digest, and
+- **Image version**: `image.tag` pins the `registry` 3.1.4 index by digest, and
   `appVersion` names the same release. Bump both together.

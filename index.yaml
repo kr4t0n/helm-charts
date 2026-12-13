@@ -1844,6 +1844,20 @@ entries:
     version: 0.0.1
   registry:
   - apiVersion: v2
+    appVersion: 3.1.4
+    created: "2026-12-13T03:53:46.530972464Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.1 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: ede4627f573fb0cf2637af71e30e8504dfb7d17828d6ec437d8e05e8901e90b1
+    name: registry
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/registry-0.6.5/registry-0.6.5.tgz
+    version: 0.6.5
+  - apiVersion: v2
     appVersion: 3.1.3
     created: "2026-12-04T07:51:00.302512004Z"
     dependencies:
@@ -2477,4 +2491,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-11T07:18:43.678150348Z"
+generated: "2026-12-13T03:53:46.531189485Z"

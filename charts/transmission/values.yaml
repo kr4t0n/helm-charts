@@ -7,9 +7,9 @@ replicaCount: 1
 image:
   repository: linuxserver/transmission
   pullPolicy: IfNotPresent
-  # linuxserver's 4.1.4-r0-ls371 index (amd64 and arm64), pinned by digest.
+  # linuxserver's 4.1.5-r0-ls374 index (amd64 and arm64), pinned by digest.
   # Bump with appVersion.
-  tag: "4.1.4-r0-ls371@sha256:3a8ecd4ebbc9ec657ccddba674a067db20eb28a25d61146698580d724599c7cb"
+  tag: "4.1.5-r0-ls374@sha256:5965c4fa29bdc5f2da0be179e12724c80c4afce1a839fcec265d534bd414c180"
 
 service:
   type: ClusterIP

@@ -32,7 +32,7 @@ kubectl -n transmission port-forward svc/transmission 9091:9091
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `linuxserver/transmission` |
-| `image.tag` | linuxserver build tag and index digest (amd64 and arm64) | `4.1.4-r0-ls371`, by digest |
+| `image.tag` | linuxserver build tag and index digest (amd64 and arm64) | `4.1.5-r0-ls374`, by digest |
 | `service.port` | Web UI and RPC port | `9091` |
 | `extraPorts` | Extra container ports (BitTorrent `51413` TCP+UDP) | bttcp/btudp |
 | `persistence.size` | Config volume (`/config`) size | `1Gi` |

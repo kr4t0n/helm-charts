@@ -4,10 +4,10 @@ description: Transmission BitTorrent daemon with its web UI, using the linuxserv
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.4
+version: 0.6.5
 # Transmission's upstream version. values.yaml image.tag pins the linuxserver
 # build by digest.
-appVersion: "4.1.4"
+appVersion: "4.1.5"
 home: https://transmissionbt.com/
 sources:
   - https://github.com/transmission/transmission

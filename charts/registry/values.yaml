@@ -7,9 +7,9 @@ replicaCount: 1
 image:
   repository: registry
   pullPolicy: IfNotPresent
-  # registry 3.1.3's index (seven platforms), pinned by digest. Bump with
+  # registry 3.1.4's index (seven platforms), pinned by digest. Bump with
   # appVersion.
-  tag: "3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469"
+  tag: "3.1.4@sha256:478f5cb50b0be69cec368703677c25cfc92f69b47dc35ad0d79f797f461f00d2"
 
 service:
   type: ClusterIP

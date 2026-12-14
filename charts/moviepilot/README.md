@@ -25,7 +25,7 @@ kubectl -n moviepilot port-forward svc/moviepilot 8080:8080
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `jxxghp/moviepilot-v3` |
-| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.3`, by digest |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.4`, by digest |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8080` |
 | `persistence.size` | Config volume (`/config`) size | `4Gi` |
@@ -43,7 +43,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   `4Gi`). V3 caches its browser (CloakBrowser) on it too, in
   `/config/.browser/cloakbrowser`, unless `CLOAKBROWSER_CACHE_DIR` points
   elsewhere.
-- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.3 index (amd64
+- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.4 index (amd64
   and arm64) by digest. Not the `moviepilot-v3t` free-threaded build, which upstream calls
   experimental. Chart 0.6.1 and older ran the `moviepilot-v2` image; see
   [Upgrading from V2](#upgrading-from-v2).
@@ -61,6 +61,17 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Upgrading
 
+- **To 0.6.6 (MoviePilot 3.3.3 → 3.3.4):** the first 3.3.4 start migrates the
+  database one way (4 new Alembic revisions, head `9b7a2e4c6d81` →
+  `c7e0a3f5b912`; the template rewrite `f2a6c8e1d903` and the merge
+  `c7e0a3f5b912` refuse to downgrade, and 3.3.3 refuses to start on a
+  revision it doesn't know). Back up the database before upgrading (e.g.
+  `/config/user.db` on the default SQLite with no MoviePilot pod running, or
+  set `DB_BACKUP_ENABLE: "true"` to copy it to `/config/database_backup`
+  before migrating), and back up any custom notification templates first:
+  `f2a6c8e1d903` converts compatible plain templates in place and resets
+  legacy Markdown (`rich_message`) or unparseable custom templates to
+  defaults (logging the pre-upgrade text at `ERROR`).
 - **To 0.6.5 (MoviePilot 3.2.6 → 3.3.3):** the first 3.3.3 start migrates the
   database one way. Several of the new schema revisions refuse to downgrade,
   and 3.2.6 won't start on a database revision it doesn't know, so the way

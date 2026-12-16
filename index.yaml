@@ -2001,6 +2001,28 @@ entries:
     version: 0.0.1
   silo:
   - apiVersion: v1
+    appVersion: RELEASE.2026-12-16T00-00-00Z
+    created: "2026-12-16T08:18:18.692227267Z"
+    description: S3-Interface Libre Object Storage
+    digest: 52284cf7637c25beeb76f9d10bb6c672f056642d961a57f3b29adb4895ab424e
+    home: https://silo.pgsty.com/
+    icon: https://silo.pgsty.com/img/silo.svg
+    keywords:
+    - silo
+    - storage
+    - object-storage
+    - s3
+    - cluster
+    maintainers:
+    - name: Pigsty
+      url: https://pigsty.io
+    name: silo
+    sources:
+    - https://github.com/pgsty/silo
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/silo-7.3.6/silo-7.3.6.tgz
+    version: 7.3.6
+  - apiVersion: v1
     appVersion: RELEASE.2026-12-07T07-00-00Z
     created: "2026-12-07T07:05:52.766702688Z"
     description: S3-Interface Libre Object Storage
@@ -2531,4 +2553,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-14T15:11:25.883663363Z"
+generated: "2026-12-16T08:18:18.692352687Z"

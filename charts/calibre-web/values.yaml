@@ -7,9 +7,9 @@ replicaCount: 1
 image:
   repository: linuxserver/calibre-web
   pullPolicy: IfNotPresent
-  # linuxserver's 0.6.27-ls413 index (amd64 and arm64), pinned by digest. Bump
+  # linuxserver's 0.6.28-ls414 index (amd64 and arm64), pinned by digest. Bump
   # with appVersion.
-  tag: "0.6.27-ls413@sha256:1b7f45f085134ffef3e64213a0a63d4f904919ea5c45bb556be5287ee6fa9134"
+  tag: "0.6.28-ls414@sha256:39dd1ddce2d6f680abeaa5377c734fb0c13b3632778eeca4a37e94806c5d8f3a"
 
 service:
   type: ClusterIP

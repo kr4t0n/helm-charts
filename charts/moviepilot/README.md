@@ -25,7 +25,7 @@ kubectl -n moviepilot port-forward svc/moviepilot 8080:8080
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `jxxghp/moviepilot-v3` |
-| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.4`, by digest |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.5`, by digest |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8080` |
 | `persistence.size` | Config volume (`/config`) size | `4Gi` |
@@ -43,7 +43,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   `4Gi`). V3 caches its browser (CloakBrowser) on it too, in
   `/config/.browser/cloakbrowser`, unless `CLOAKBROWSER_CACHE_DIR` points
   elsewhere.
-- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.4 index (amd64
+- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.5 index (amd64
   and arm64) by digest. Not the `moviepilot-v3t` free-threaded build, which upstream calls
   experimental. Chart 0.6.1 and older ran the `moviepilot-v2` image; see
   [Upgrading from V2](#upgrading-from-v2).
@@ -61,6 +61,9 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Upgrading
 
+- **To 0.6.7 (MoviePilot 3.3.4 → 3.3.5):** no new database revisions (the
+  head stays `c7e0a3f5b912`), so 0.6.6 still starts on a 3.3.5 database.
+  Coming from 0.6.5 or older, the 0.6.6 notes below apply too.
 - **To 0.6.6 (MoviePilot 3.3.3 → 3.3.4):** the first 3.3.4 start migrates the
   database one way (4 new Alembic revisions, head `9b7a2e4c6d81` →
   `c7e0a3f5b912`; the template rewrite `f2a6c8e1d903` and the merge

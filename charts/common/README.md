@@ -58,6 +58,7 @@ charts depend on it and call its named templates from one-line stubs.
 | `service.hostPort`           | Bind `http` on the host as well                         | `false`        |
 | `service.hostIP`             | With `service.hostPort`, bind only this host address (0.6.1) | unset (every address) |
 | `service.extraPorts`         | Extra Service ports                                     | `[]`           |
+| `service.annotations`        | Service annotations, e.g. an ingress controller's backend scheme (0.6.4) | unset |
 | `extraPorts`                 | Extra container ports                                   | `[]`           |
 | `workingDir`                 | Container working directory                             | unset          |
 | `resources`                  | Resource requests/limits                               | `{}`           |

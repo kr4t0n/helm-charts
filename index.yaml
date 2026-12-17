@@ -625,6 +625,20 @@ entries:
     version: 0.1.0
   common:
   - apiVersion: v2
+    created: "2026-12-17T13:54:48.930795742Z"
+    description: Shared template library for kr4t0n's self-hosted application charts.
+      Provides the deployment / service / ingress / pvc / labels boilerplate so each
+      application chart only has to supply values. Not installable on its own.
+    digest: b07cd7c6c3348d545ad24d643e2eba254e85fce34cd59e86e4e6010d9b150002
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: common
+    type: library
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/common-0.6.4/common-0.6.4.tgz
+    version: 0.6.4
+  - apiVersion: v2
     created: "2026-12-06T01:58:54.221508072Z"
     description: Shared template library for kr4t0n's self-hosted application charts.
       Provides the deployment / service / ingress / pvc / labels boilerplate so each
@@ -2448,6 +2462,32 @@ entries:
   xray:
   - apiVersion: v2
     appVersion: 26.10.31
+    created: "2026-12-17T13:54:49.181093918Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.4 <0.7.0'
+    description: Xray-core proxy server (VLESS, REALITY, XHTTP and friends) using
+      the official image.
+    digest: cb0c6fb4a197922db37d642fa1eb4f3f79504fcf419488928fff90153b4d4bbf
+    home: https://github.com/XTLS/Xray-core
+    keywords:
+    - xray
+    - proxy
+    - vless
+    - reality
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: xray
+    sources:
+    - https://github.com/XTLS/Xray-core
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/xray-0.6.3/xray-0.6.3.tgz
+    version: 0.6.3
+  - apiVersion: v2
+    appVersion: 26.10.31
     created: "2026-11-02T06:53:50.982061296Z"
     dependencies:
     - name: common
@@ -2581,4 +2621,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-16T08:18:53.773410338Z"
+generated: "2026-12-17T13:54:49.181292108Z"

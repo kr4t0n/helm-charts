@@ -48,6 +48,7 @@ Changes to `config` roll the pod through a checksum annotation. Changes to
 | `image.tag` | Bare version, without the GitHub release's `v` | `26.10.31` |
 | `service.port` | Port the inbound must listen on; Service and hostPort target it | `8443` |
 | `service.hostPort` | Also bind `service.port` on the node | `false` |
+| `service.annotations` | Service annotations, e.g. Traefik's backend scheme | `{}` |
 | `strategy` | Set `type: Recreate` with `hostPort` | `{}` |
 | `config` | Non-secret config, rendered to `00_config.json` | direct + block outbounds, private IPs blocked |
 | `existingConfigSecret` | Secret whose keys are mounted alongside | `""` |
@@ -162,6 +163,38 @@ ingress that terminates TLS. Use one of these:
   ```
 
   Remember to change the inbound's `port` to match.
+
+## XHTTP behind an ingress
+
+An ingress that terminates TLS can front an XHTTP inbound, which listens
+without TLS and accepts both HTTP/1.1 and h2c. Two settings matter for
+`packet-up`, where the client sends its upload as numbered POSTs, up to one
+every 30 ms (`scMinPostsIntervalMs`):
+
+- **`scMaxBufferedPosts` on the server.** Xray reorders POSTs that arrive
+  early, but once more than this many wait behind a late one it drops the
+  connection, and the client drops it too on any failed POST. The default 30
+  covers about 1 s of delay at the client's full POST rate.
+- **h2c to the backend.** Over HTTP/1.1 the ingress sends each POST on its own
+  connection, so a stall on one lets later POSTs overtake it. With Traefik,
+  annotate the Service:
+
+  ```yaml
+  service:
+    annotations:
+      traefik.ingress.kubernetes.io/service.serversscheme: h2c
+  ```
+
+  All POSTs then share one connection. Bursts released after a stall can still
+  arrive slightly out of order, so this narrows the problem; the buffer
+  setting is what bounds it. Traefik doesn't ping an h2c backend unless its
+  ServersTransport sets `forwardingTimeouts.readIdleTimeout`.
+
+On 26.10.31, behind Traefik 3.7.20, a 20 MB upload at 400 KB/s, with one
+forwarded connection stalling 1.5 s at a time, failed in 3 of 3 runs over
+HTTP/1.1 and 1 of 3 over h2c at the default 30. With
+`"scMaxBufferedPosts": 100` in the inbound's `xhttpSettings`, all 12 runs over
+either scheme completed, with 1.5 s or 3 s stalls.
 
 ## Notes
 

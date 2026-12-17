@@ -39,6 +39,10 @@ service:
     #   port: 8444
     #   targetPort: hy2
     #   protocol: UDP
+  # Behind Traefik with XHTTP, forward over h2c. See "XHTTP behind an ingress"
+  # in the README.
+  annotations: {}
+    # traefik.ingress.kubernetes.io/service.serversscheme: h2c
 
 # Additional container ports, e.g. a second inbound on UDP.
 extraPorts: []

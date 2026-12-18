@@ -25,7 +25,7 @@ kubectl -n moviepilot port-forward svc/moviepilot 8080:8080
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `jxxghp/moviepilot-v3` |
-| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.5`, by digest |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.6`, by digest |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8080` |
 | `persistence.size` | Config volume (`/config`) size | `4Gi` |
@@ -43,7 +43,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   `4Gi`). V3 caches its browser (CloakBrowser) on it too, in
   `/config/.browser/cloakbrowser`, unless `CLOAKBROWSER_CACHE_DIR` points
   elsewhere.
-- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.5 index (amd64
+- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.6 index (amd64
   and arm64) by digest. Not the `moviepilot-v3t` free-threaded build, which upstream calls
   experimental. Chart 0.6.1 and older ran the `moviepilot-v2` image; see
   [Upgrading from V2](#upgrading-from-v2).
@@ -61,6 +61,16 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Upgrading
 
+- **To 0.6.8 (MoviePilot 3.3.5 → 3.3.6):** the first 3.3.6 start adds 2
+  Alembic revisions (head `c7e0a3f5b912` → `ce71a8c5df04`: `d46f3b90ce27`
+  adds an index on `subscribeactivity`, and `ce71a8c5df04` the nullable column
+  `mediaserveritem.title_initial`), and 3.3.5 refuses to start on a revision
+  it doesn't know, so the way back to 0.6.7 is a copy of the database taken
+  before the upgrade (see 0.6.6 below). Coming from 0.6.5 or older, the
+  template rewrite `f2a6c8e1d903` runs in its 3.3.6 form: it keeps each custom
+  `title` and `text` that passes validation, drops legacy `rich_message` and
+  fields that fail, and logs only which field failed and why, not the old
+  text. So back up any custom notification templates first.
 - **To 0.6.7 (MoviePilot 3.3.4 → 3.3.5):** no new database revisions (the
   head stays `c7e0a3f5b912`), so 0.6.6 still starts on a 3.3.5 database.
   Coming from 0.6.5 or older, the 0.6.6 notes below apply too.

@@ -1353,6 +1353,20 @@ entries:
     version: 0.6.1
   moviepilot:
   - apiVersion: v2
+    appVersion: 3.3.6
+    created: "2026-12-18T08:30:12.92593086Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: 804457bf6f6a5df3d8e77868c1746f13c6e8d382b3a342e30237bc0e77bbfd20
+    name: moviepilot
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/moviepilot-0.6.8/moviepilot-0.6.8.tgz
+    version: 0.6.8
+  - apiVersion: v2
     appVersion: 3.3.5
     created: "2026-12-16T08:18:53.773267673Z"
     dependencies:
@@ -2621,4 +2635,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-17T13:54:49.181292108Z"
+generated: "2026-12-18T08:30:12.926278989Z"

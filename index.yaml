@@ -1196,6 +1196,32 @@ entries:
     version: 0.1.1
   jop:
   - apiVersion: v2
+    appVersion: 0.0.4
+    created: "2026-12-21T13:22:54.698228507Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.3 <0.7.0'
+    description: JOP, a personal transfer queue that imports magnets into 115, downloads
+      them through aria2 and files them into a library with Javalin-style NFO and
+      artwork.
+    digest: 46903855789dbed4cb9b56e238fe6b4e690c78fb9b6c4fe6a4196401393ff02b
+    home: https://hub.docker.com/r/kr4t0n/jop
+    keywords:
+    - "115"
+    - aria2
+    - downloader
+    - nfo
+    - javalin
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: jop
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/jop-0.6.1/jop-0.6.1.tgz
+    version: 0.6.1
+  - apiVersion: v2
     appVersion: 0.0.3
     created: "2026-12-06T14:16:50.580940436Z"
     dependencies:
@@ -2635,4 +2661,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-18T08:30:12.926278989Z"
+generated: "2026-12-21T13:22:54.699909302Z"

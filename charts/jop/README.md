@@ -115,7 +115,7 @@ podSecurityContext:
   fsGroupChangePolicy: null
 extraInitContainers:
   - name: data-owner
-    image: kr4t0n/jop:0.0.3
+    image: kr4t0n/jop:0.0.4
     command: [chown, "1000:100", /app/data]
     securityContext:
       runAsUser: 0

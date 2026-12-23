@@ -2515,6 +2515,32 @@ entries:
     version: 0.6.1
   xray:
   - apiVersion: v2
+    appVersion: 26.12.22
+    created: "2026-12-23T07:23:20.638243538Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.4 <0.7.0'
+    description: Xray-core proxy server (VLESS, REALITY, XHTTP and friends) using
+      the official image.
+    digest: 88d952a9b5013141e0f10b54ab1a0601b4987cfff0759b7cf6254ed37fc6a285
+    home: https://github.com/XTLS/Xray-core
+    keywords:
+    - xray
+    - proxy
+    - vless
+    - reality
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: xray
+    sources:
+    - https://github.com/XTLS/Xray-core
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/xray-0.6.4/xray-0.6.4.tgz
+    version: 0.6.4
+  - apiVersion: v2
     appVersion: 26.10.31
     created: "2026-12-17T13:54:49.181093918Z"
     dependencies:
@@ -2675,4 +2701,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-22T08:16:35.393294492Z"
+generated: "2026-12-23T07:23:20.638471292Z"

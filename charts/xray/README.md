@@ -45,7 +45,7 @@ Changes to `config` roll the pod through a checksum annotation. Changes to
 
 | Key | Description | Default |
 |---|---|---|
-| `image.tag` | Bare version, without the GitHub release's `v` | `26.10.31` |
+| `image.tag` | Bare version (no GitHub-release `v`), pinned to its index by digest | `26.12.22`, by digest |
 | `service.port` | Port the inbound must listen on; Service and hostPort target it | `8443` |
 | `service.hostPort` | Also bind `service.port` on the node | `false` |
 | `service.annotations` | Service annotations, e.g. Traefik's backend scheme | `{}` |
@@ -65,8 +65,8 @@ See [`values.yaml`](./values.yaml) for the full list.
 Generate the credentials with the same image:
 
 ```bash
-docker run --rm ghcr.io/xtls/xray-core:26.10.31 uuid
-docker run --rm ghcr.io/xtls/xray-core:26.10.31 x25519   # PrivateKey -> server, Password (PublicKey) -> clients
+docker run --rm ghcr.io/xtls/xray-core:26.12.22 uuid
+docker run --rm ghcr.io/xtls/xray-core:26.12.22 x25519   # PrivateKey -> server, Password (PublicKey) -> clients
 openssl rand -hex 8                                      # a shortId
 ```
 
@@ -216,8 +216,8 @@ either scheme completed, with 1.5 s or 3 s stalls.
 - **MPTCP is off on inbounds.** From 26.10.31, inbounds and `api.listen`
   accept plain TCP only. Releases built with Go 1.24 or later took Go's
   default there and also accepted MPTCP on kernels that enable it.
-  `metrics.listen` still does on 26.10.31, and so does the browser dialer when
-  `XRAY_BROWSER_DIALER` is set. To turn MPTCP off for those too, add
+  `metrics.listen` still does as of 26.12.22, and so does the browser dialer
+  when `XRAY_BROWSER_DIALER` is set. To turn MPTCP off for those too, add
   `extraEnvs: [{name: GODEBUG, value: multipathtcp=0}]`.
   `"sockopt": { "tcpMptcp": true }` in an inbound's `streamSettings` turns it
   back on for that inbound, with or without the `GODEBUG`.

@@ -22,8 +22,9 @@ image:
   repository: ghcr.io/xtls/xray-core
   pullPolicy: IfNotPresent
   # Set explicitly (not left to appVersion) so a stale appVersion can't
-  # downgrade it. Tags are bare versions, without the GitHub release's "v".
-  tag: "26.10.31"
+  # downgrade it. The tag is the bare version (no GitHub-release "v"), pinned
+  # to its multi-arch index by digest.
+  tag: "26.12.22@sha256:79bff179bca033e4ffd65b44ff194561330e1514ebf55a9da44aadd6a195afb7"
 
 # The inbound in the Xray config must listen on service.port — nothing derives
 # one from the other. Keep it above 1024: the image runs as uid 65532. The

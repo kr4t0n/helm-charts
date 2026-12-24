@@ -7,7 +7,8 @@ replicaCount: 1
 image:
   repository: photoprism/photoprism
   pullPolicy: IfNotPresent
-  # Empty => the chart's appVersion (261029) is used.
+  # PhotoPrism 261223's index (amd64 and arm64), pinned by digest.
+  # Bump with appVersion.
   #
   # Deliberately NOT `latest`. PhotoPrism's release tags are date stamps, and a
   # mutable `latest` combined with `pullPolicy: IfNotPresent` means the version
@@ -15,7 +16,7 @@ image:
   # cached. A reschedule then silently jumps the server forward by months and
   # runs irreversible schema migrations on startup, during which PhotoPrism does
   # not bind its HTTP port at all. Pin the tag so upgrades are a deliberate act.
-  tag: ""
+  tag: "261223@sha256:36c7e41be3a4acb6270e69c47613520cb3a6fd3938c118291d3c3203404bfb46"
 
 service:
   type: ClusterIP

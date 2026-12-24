@@ -1605,6 +1605,20 @@ entries:
     version: 0.1.0
   photoprism:
   - apiVersion: v2
+    appVersion: "261223"
+    created: "2026-12-24T07:28:29.26428571Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: 1852048fe63ec3feeb397d7e875f894aa62bc0f1c4826799b39d6f2992728cc0
+    name: photoprism
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/photoprism-0.6.3/photoprism-0.6.3.tgz
+    version: 0.6.3
+  - apiVersion: v2
     appVersion: "261029"
     created: "2026-10-30T06:35:03.194775803Z"
     dependencies:
@@ -2701,4 +2715,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-23T07:23:20.638471292Z"
+generated: "2026-12-24T07:28:29.264367863Z"

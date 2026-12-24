@@ -74,8 +74,16 @@ The new image is built on Ubuntu 26.10, whose ghostscript 10.07.1 fixes
 CVE-2026-111497 in its built-in Brotli decoder. No values changes are required.
 Before you upgrade:
 
-- **The database schema stays the same.** `261223` adds no migrations, so
-  `261029` can start on the same database again if you need to go back.
+- **Back up the index database first if you may want to go back.** `261223` adds
+  no migrations, and `261029` starts on the same database again. But `261223`
+  stores album sort orders in a new form, such as `newest-desc` for new albums
+  where `261029` stored `oldest`, and `261029` can't open an album that has one
+  (it answers 400). A dump taken before the upgrade avoids that:
+
+  ```bash
+  kubectl -n <ns> exec deploy/<release> -- photoprism backup -i /photoprism/storage/backups/before-261223.sql
+  ```
+
 - **More database backups are kept.** `PHOTOPRISM_BACKUP_RETAIN` now defaults to
   7 instead of 3. It keeps the 7 newest backups, the newest backup of each of
   the last 7 days with backups, and every backup of the latest day. Backups from

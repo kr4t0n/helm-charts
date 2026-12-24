@@ -24,7 +24,7 @@ kubectl -n media port-forward svc/photoprism 2342:2342
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `photoprism/photoprism` |
-| `image.tag` | Tag (empty ⇒ chart `appVersion`) | `""` |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `261223`, by digest |
 | `service.port` | Web UI port | `2342` |
 | `workingDir` | Container working directory | `/photoprism` |
 | `persistence.size` | Storage volume (`/photoprism/storage`) size | `10Gi` |
@@ -51,7 +51,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   a reschedule can jump the server forward by months without warning. Because
   PhotoPrism runs schema migrations at startup and does **not** bind its HTTP
   port until they finish, that shows up as minutes of connection-refused errors
-  from whatever fronts it. Bump `appVersion` to upgrade deliberately, and expect
+  from whatever fronts it. Bump `image.tag` to upgrade deliberately, and expect
   a migration window the first time you move to a much newer release.
 - **Health probes are on by default.** PhotoPrism binds its HTTP port only after
   finishing any schema migrations the running version needs, so without a
@@ -66,6 +66,43 @@ See [`values.yaml`](./values.yaml) for the full list.
   Secret and reference it via `existingSecret`, not in `extraEnvs`.
 - **`workingDir: /photoprism`** is required — PhotoPrism resolves its config and
   assets relative to it.
+
+## Upgrading to 0.6.3
+
+`0.6.3` moves PhotoPrism from `261029` to `261223` and pins the image by digest.
+The new image is built on Ubuntu 26.10, whose ghostscript 10.07.1 fixes
+CVE-2026-111497 in its built-in Brotli decoder. No values changes are required.
+Before you upgrade:
+
+- **Back up the index database first if you may want to go back.** `261223` adds
+  no migrations, and `261029` starts on the same database again. But `261223`
+  stores album sort orders in a new form, such as `newest-desc` for new albums
+  where `261029` stored `oldest`, and `261029` can't open an album that has one
+  (it answers 400). A dump taken before the upgrade avoids that:
+
+  ```bash
+  kubectl -n <ns> exec deploy/<release> -- photoprism backup -i /photoprism/storage/backups/before-261223.sql
+  ```
+
+- **More database backups are kept.** `PHOTOPRISM_BACKUP_RETAIN` now defaults to
+  7 instead of 3. It keeps the 7 newest backups, the newest backup of each of
+  the last 7 days with backups, and every backup of the latest day. Backups from
+  earlier days are compressed to `.gz`, which `261029` can't restore, so
+  decompress one before you load it there. Check that the storage volume has
+  room for them.
+- **Memory and CPU limits now count.** PhotoPrism sizes itself by the
+  container's limits in `resources` instead of the node's memory and CPUs. With
+  a memory limit under 3 GB it runs one indexing worker, and under 1 GB it turns
+  off TensorFlow, face recognition and RAW conversion.
+- **Uploads queue.** At most two uploads are processed at once, or one with less
+  than 3 GB of memory. The others wait, so clients may need a longer timeout.
+  `PHOTOPRISM_UPLOAD_WORKERS` changes the limit, and `-1` removes it.
+- **Disabled features are enforced in the API.** A request for an action that is
+  turned off in *Settings*, such as delete, archive, share or edit, now gets a
+  403 response.
+
+As with 0.6.2, scale to zero first on a ReadWriteOnce volume, or set
+`strategy: {type: Recreate}`.
 
 ## Upgrading to 0.6.2
 

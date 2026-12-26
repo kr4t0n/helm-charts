@@ -1,0 +1,24 @@
+{{- /*
+magpie prints its page's link, MAGPIE_WEB_KEY included, to stdout on every
+start, so the command drops stdout; magpie's log goes to stderr. Without the
+key magpie would make one up and show it only in that link, so the command
+stops instead. The rest is /tmp for the read-only root filesystem and
+DO_NOT_TRACK. All of it reaches common.deployment through a copy of the values,
+ahead of the user's own, and .Values stays untouched.
+*/ -}}
+{{- include "magpie.validate" . -}}
+{{- $run := printf ": \"${MAGPIE_WEB_KEY:?is not set}\" && exec /magpie web --addr 0.0.0.0:%v --no-open >/dev/null" .Values.service.port -}}
+{{- $envs := .Values.extraEnvs | default list -}}
+{{- $names := list -}}
+{{- range $envs -}}
+{{- $names = append $names .name -}}
+{{- end -}}
+{{- if not (has "DO_NOT_TRACK" $names) -}}
+{{- $envs = prepend $envs (dict "name" "DO_NOT_TRACK" "value" "1") -}}
+{{- end -}}
+{{- $values := merge (dict
+  "command" (list "/bin/sh" "-c" $run)
+  "extraVolumes" (prepend (.Values.extraVolumes | default list) (dict "name" "tmp" "emptyDir" (dict "sizeLimit" (dig "sizeLimit" "1Gi" (.Values.tmpVolume | default dict)))))
+  "extraVolumeMounts" (prepend (.Values.extraVolumeMounts | default list) (dict "name" "tmp" "mountPath" "/tmp"))
+  "extraEnvs" $envs) .Values -}}
+{{- include "common.deployment" (dict "Values" $values "Release" .Release "Chart" .Chart "Capabilities" .Capabilities "Template" .Template "Files" .Files) }}

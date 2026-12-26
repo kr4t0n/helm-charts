@@ -1,0 +1,4 @@
+# Values for CI rendering: magpie refuses to render without MAGPIE_WEB_KEY.
+existingSecret:
+  enabled: true
+  name: magpie-ci

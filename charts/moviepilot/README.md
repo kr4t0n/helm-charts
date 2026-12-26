@@ -25,7 +25,7 @@ kubectl -n moviepilot port-forward svc/moviepilot 8080:8080
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `jxxghp/moviepilot-v3` |
-| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.6`, by digest |
+| `image.tag` | Tag and index digest (empty ⇒ chart `appVersion`) | `3.3.10`, by digest |
 | `strategy` | Deployment update strategy | `{type: Recreate}` |
 | `service.port` | Web UI port | `8080` |
 | `persistence.size` | Config volume (`/config`) size | `4Gi` |
@@ -43,7 +43,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   `4Gi`). V3 caches its browser (CloakBrowser) on it too, in
   `/config/.browser/cloakbrowser`, unless `CLOAKBROWSER_CACHE_DIR` points
   elsewhere.
-- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.6 index (amd64
+- **Image version**: `image.tag` pins the `moviepilot-v3` 3.3.10 index (amd64
   and arm64) by digest. Not the `moviepilot-v3t` free-threaded build, which upstream calls
   experimental. Chart 0.6.1 and older ran the `moviepilot-v2` image; see
   [Upgrading from V2](#upgrading-from-v2).
@@ -61,6 +61,26 @@ See [`values.yaml`](./values.yaml) for the full list.
 
 ## Upgrading
 
+- **To 0.6.9 (MoviePilot 3.3.6 → 3.3.10):** the first 3.3.10 start adds 3
+  Alembic revisions (head `ce71a8c5df04` → `9b7c4d2e1f60`: `f3a7c1d9e2b4`
+  adds nullable episode-rule columns on `transferhistory`, `a4c9e2f1b8d3`
+  creates the `mediaserverfavorite` table, and `9b7c4d2e1f60` backfills
+  independent agent permissions for existing local accounts and approved
+  channel authorizations). `9b7c4d2e1f60`'s `downgrade()` keeps granted
+  permissions and its migration marker, and older releases refuse to start on
+  a revision they don't know, so going back to 0.6.8 or older requires
+  restoring a pre-upgrade database backup (see 0.6.6 below; coming from 0.6.5
+  runs 9 migrations total, and from 0.6.5 or older the 0.6.8
+  notification-template note below applies). Code/update downloads and GitHub-token requests now
+  verify HTTPS certificates (`verify=True`): any deployment behind a
+  TLS-inspecting proxy (`PROXY_HOST`) or a private-CA `GITHUB_PROXY` mirror
+  must set both `REQUESTS_CA_BUNDLE` (sync) and `SSL_CERT_FILE` (async) in
+  `extraEnvs`, pointing to a bundle that includes both public and private CAs
+  (writing them only to `/config/app.env` is not enough). `PLUGIN_MARKET`'s
+  built-in default grows from 112 to 116 repositories (set `PLUGIN_MARKET` in
+  `extraEnvs` to pin a fixed list), and `BIG_MEMORY_MODE` now automatically
+  falls back to the standard memory profile whenever the container's cgroup
+  memory limit is below 4 GiB.
 - **To 0.6.8 (MoviePilot 3.3.5 → 3.3.6):** the first 3.3.6 start adds 2
   Alembic revisions (head `c7e0a3f5b912` → `ce71a8c5df04`: `d46f3b90ce27`
   adds an index on `subscribeactivity`, and `ce71a8c5df04` the nullable column

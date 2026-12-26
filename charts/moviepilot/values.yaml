@@ -11,9 +11,9 @@ strategy:
 image:
   repository: jxxghp/moviepilot-v3
   pullPolicy: IfNotPresent
-  # MoviePilot 3.3.6's index (amd64 and arm64), pinned by digest. Bump with
+  # MoviePilot 3.3.10's index (amd64 and arm64), pinned by digest. Bump with
   # appVersion.
-  tag: "3.3.6@sha256:9099e3e4c5d513527400cda6f99b1a6d0704632af51cd764abdb06adf2a14183"
+  tag: "3.3.10@sha256:0fc86bea07ae0ee12c7e89ae298fe3dc55a789688973fae590d08e7c8b9317ef"
 
 service:
   type: ClusterIP

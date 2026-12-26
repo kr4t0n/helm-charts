@@ -1,0 +1,142 @@
+# Default values for magpie.
+# Rendering is delegated to the `common` library chart; templates/deployment.yaml
+# adds the command, /tmp and DO_NOT_TRACK, and templates/_helpers.tpl refuses
+# values magpie can't run safely with. See charts/common for the rest.
+#
+# One port serves the browser UI (/), behind MAGPIE_WEB_KEY, and the model APIs
+# (/v1, /v1beta, /mcp), behind the gateway keys made in the UI.
+
+# One magpie runs on the /config volume, so the chart refuses more than 1.
+replicaCount: 1
+
+image:
+  repository: ghcr.io/yetone/magpie
+  pullPolicy: IfNotPresent
+  # A release from magpie's weekly Stable channel, by version and index digest.
+  # The README has how to find the next one.
+  tag: "0.1.6651@sha256:ce39cdf892be04c4c0f53d3b9abefefeb9117add58943a9d958cff1402caf056"
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# A singleton on a ReadWriteOnce volume: stop the old pod before starting the new.
+strategy:
+  type: Recreate
+
+service:
+  type: ClusterIP
+  # magpie web listens here. Not 3425, which magpie's own gateway port takes.
+  port: 3430
+
+# Model replies stream for minutes, so turn off response buffering and raise the
+# read timeout on controllers that have them; for ingress-nginx:
+#   nginx.ingress.kubernetes.io/proxy-buffering: "off"
+#   nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  #   - host: magpie.example.com
+  tls: []
+  #   - hosts:
+  #       - magpie.example.com
+  #     secretName: magpie-tls   # optional; omit when the controller manages certs
+
+persistence:
+  enabled: true
+  # Cluster default StorageClass when empty. Block storage only: magpie keeps
+  # SQLite databases and file locks on the volume, so not NFS.
+  storageClass: ""
+  # A Claude subscription downloads Claude Code here (0.3 GB a version), and
+  # plugins and MCP servers bring their runtimes and packages.
+  size: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  volumes:
+    # Providers, keys, sign-ins, settings, usage and caches. PVC <release>.
+    # Keep the mountPath: the image's HOME and XDG folders are under /config.
+    config:
+      mountPath: /config
+      claimNameSuffix: ""
+      # Mount a pre-existing claim instead of creating one:
+      # existingClaim: my-magpie-config
+
+# The image's own health check. It asks from inside the pod, where no key is
+# needed, and fails as soon as a stopping pod starts to drain.
+probes:
+  startup:
+    exec: { command: [/magpie, healthcheck] }
+    periodSeconds: 2
+    timeoutSeconds: 5
+    failureThreshold: 30
+  readiness:
+    exec: { command: [/magpie, healthcheck] }
+    periodSeconds: 10
+    timeoutSeconds: 5
+  liveness:
+    exec: { command: [/magpie, healthcheck] }
+    periodSeconds: 30
+    timeoutSeconds: 5
+
+# 75 MiB idle, measured on 0.1.6651 with no provider. A Claude subscription also
+# runs Claude Code processes, so watch real use before setting a limit.
+resources:
+  requests:
+    cpu: 10m
+    memory: 128Mi
+  # limits:
+  #   memory: 2Gi
+
+# uid 65532 is the image's own user; fsGroup makes a fresh PVC writable for it.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+# Nothing here calls the Kubernetes API.
+automountServiceAccountToken: false
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# The chart's /tmp, for the read-only root filesystem.
+tmpVolume:
+  sizeLimit: 1Gi
+
+# Load ALL keys of an existing Secret as environment variables. Required unless
+# extraEnvs sets MAGPIE_WEB_KEY, the browser UI's key: 16 or more letters,
+# digits, - . _ or ~. Use a long random one (README).
+existingSecret:
+  enabled: false
+  name: ""
+
+# Additional environment variables. The chart sets DO_NOT_TRACK=1, which turns
+# off magpie's daily usage count, unless it is set here.
+extraEnvs: []
+  # # The address magpie shows for itself, behind an ingress.
+  # - name: MAGPIE_PUBLIC_URL
+  #   value: "https://magpie.example.com"
+  # # Hold the Claude Code magpie downloaded at its version. Otherwise magpie
+  # # looks for a newer one every six hours.
+  # - name: DISABLE_AUTOUPDATER
+  #   value: "1"
+
+extraVolumes: []
+extraVolumeMounts: []
+
+podAnnotations: {}
+
+# The image is multi-arch (amd64 + arm64).
+nodeSelector: {}
+tolerations: []
+affinity: {}

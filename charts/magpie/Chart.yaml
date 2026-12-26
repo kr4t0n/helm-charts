@@ -1,0 +1,29 @@
+apiVersion: v2
+name: magpie
+description: >-
+  magpie, an LLM gateway that serves provider API keys and coding-assistant
+  subscriptions (ChatGPT, Claude, Grok and more) as OpenAI-, Anthropic- and
+  Gemini-compatible APIs, with a browser UI.
+
+type: application
+# Minor follows the common library's minor; the patch counts this chart's releases.
+version: 0.6.1
+# The release on magpie's Stable channel that image.tag pins.
+appVersion: "0.1.6651"
+home: https://usemagpie.ai/
+sources:
+  - https://github.com/yetone/magpie
+keywords:
+  - magpie
+  - llm
+  - gateway
+  - openai
+  - anthropic
+maintainers:
+  - name: kr4t0n
+    url: https://github.com/kr4t0n
+
+dependencies:
+  - name: common
+    version: ">=0.6.3 <0.7.0"
+    repository: file://../common

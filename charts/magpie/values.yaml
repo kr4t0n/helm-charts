@@ -14,7 +14,7 @@ image:
   pullPolicy: IfNotPresent
   # A release from magpie's weekly Stable channel, by version and index digest.
   # The README has how to find the next one.
-  tag: "0.1.6651@sha256:ce39cdf892be04c4c0f53d3b9abefefeb9117add58943a9d958cff1402caf056"
+  tag: "0.1.7905@sha256:a30f7faf8a025b693855b60ad2feec150aaa473c6443020a17abc89fb32dec38"
 
 imagePullSecrets: []
 
@@ -81,14 +81,14 @@ probes:
     periodSeconds: 30
     timeoutSeconds: 5
 
-# 75 MiB idle, measured on 0.1.6651 with no provider. A Claude subscription also
-# runs Claude Code processes, so watch real use before setting a limit.
+# 90 MiB idle, measured on 0.1.7905 with no provider. A Claude subscription also
+# runs Claude Code processes. The README says why to set a limit.
 resources:
   requests:
     cpu: 10m
     memory: 128Mi
   # limits:
-  #   memory: 2Gi
+  #   memory: 3Gi
 
 # uid 65532 is the image's own user; fsGroup makes a fresh PVC writable for it.
 podSecurityContext:

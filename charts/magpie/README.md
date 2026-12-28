@@ -127,12 +127,15 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
   in flight for up to 20 seconds, inside Kubernetes' default 30.
 - **Rolling back from 0.6.2 to 0.6.1.** `helm rollback` is enough: magpie
   0.1.6651 starts on what 0.1.7905 leaves in `/config`. It ignores a gateway
-  key's thinking levels, which only 0.1.7905 has. Past 32 MiB (about 60,000
-  requests) 0.1.7905 also moves the usage history from
-  `/config/magpie/usage.jsonl` into `usage-archive/` beside it, which 0.1.6651
-  doesn't read, so a gateway key that has used up its limit works again. To
-  bring the history back, stop magpie and put the unpacked files in front of
-  `usage.jsonl`.
+  key's thinking levels, which only 0.1.7905 has, and drops them the next time
+  it saves the keys. Past 32 MiB (about 60,000 requests) 0.1.7905 also moves the
+  usage history from `/config/magpie/usage.jsonl` into `usage-archive/` beside
+  it, which 0.1.6651 doesn't read, so a gateway key that has used up its limit
+  works again. If you are going back to 0.1.7905, leave the file and the folder
+  as they are: it reads both. To stay on 0.1.6651 with the full history, stop
+  magpie, put the unpacked files, in number order, in front of `usage.jsonl`,
+  and move `usage-archive/` out of `/config/magpie`. If the folder stays, a
+  later upgrade counts those requests twice, and limits run out early.
 - **What it downloads.** magpie can't replace itself in this image. Its update
   notice only names a newer image. A Claude sign-in downloads Claude Code into
   `/config/cache`, and magpie then keeps that current: `DISABLE_AUTOUPDATER=1`

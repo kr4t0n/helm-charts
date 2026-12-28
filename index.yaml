@@ -1326,6 +1326,34 @@ entries:
     version: 0.0.1
   magpie:
   - apiVersion: v2
+    appVersion: 0.1.7905
+    created: "2026-12-28T07:20:18.419106186Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.3 <0.7.0'
+    description: magpie, an LLM gateway that serves provider API keys and coding-assistant
+      subscriptions (ChatGPT, Claude, Grok and more) as OpenAI-, Anthropic- and Gemini-compatible
+      APIs, with a browser UI.
+    digest: aee9436b3dde0c5d456f5bbd21498ca4bccecb553a446bdfa7aa1fd200379936
+    home: https://usemagpie.ai/
+    keywords:
+    - magpie
+    - llm
+    - gateway
+    - openai
+    - anthropic
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: magpie
+    sources:
+    - https://github.com/yetone/magpie
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/magpie-0.6.2/magpie-0.6.2.tgz
+    version: 0.6.2
+  - apiVersion: v2
     appVersion: 0.1.6651
     created: "2026-12-26T16:40:41.121226527Z"
     dependencies:
@@ -2758,4 +2786,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-26T16:40:41.121474746Z"
+generated: "2026-12-28T07:20:18.419263671Z"

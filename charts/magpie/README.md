@@ -30,14 +30,16 @@ kubectl -n magpie get secret magpie -o jsonpath='{.data.MAGPIE_WEB_KEY}' | base6
 kubectl -n magpie port-forward svc/magpie 3430:3430
 ```
 
-A browser stays signed in for 400 days, or until the key changes.
+A browser stays signed in for 400 days, or until the key changes. magpie reads
+the key when it starts, so after changing it in the Secret, restart the pod:
+`kubectl -n magpie rollout restart deploy/magpie`.
 
 ## Configuration
 
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `ghcr.io/yetone/magpie` |
-| `image.tag` | Stable release and its index digest | `0.1.6651@sha256:ce39cdf8…` |
+| `image.tag` | Stable release and its index digest | `0.1.7905@sha256:a30f7faf…` |
 | `existingSecret.{enabled,name}` | Load env vars (`MAGPIE_WEB_KEY`) from a Secret | disabled, required |
 | `service.port` | Browser UI and model APIs (not `3425`) | `3430` |
 | `persistence.size` | `/config` volume size | `5Gi` |
@@ -64,6 +66,14 @@ It prints the new `sk-magpie-key-…`. Clients send it as their API key to:
 - the same address without `/v1` for an Anthropic or Gemini client
 
 `GET /v1/models` lists the models.
+
+A new key can do more than call models: it can read magpie's usage, quotas and
+account names, and use the MCP servers you add. To narrow one, take its id from
+`magpie gateway-key list`, then:
+
+- `magpie gateway-key models <id> <provider>/<model>` holds it to those models,
+  and leaves it only its own requests to read
+- `magpie gateway-key mcp <id> none` takes the MCP servers away
 
 ## Sign in to a subscription
 
@@ -106,9 +116,26 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
 - **Volume.** Everything magpie keeps is under `/config`: provider keys,
   sign-ins, gateway keys, settings, usage and caches. Back it up as a
   credential store. Use a ReadWriteOnce block volume, not NFS.
+- **Set a memory limit.** magpie unpacks a request body of up to 512 MB before
+  it asks for a key, so anyone who can reach the port can make it use a lot of
+  memory: 1.1 GiB for one such request, 2.1 GiB for two at once (measured on
+  0.1.7905). The chart sets no limit. `resources.limits.memory: 3Gi` leaves room
+  for two, and past it Kubernetes restarts magpie instead of the node running
+  out.
 - **One replica, `Recreate`.** The chart refuses `replicaCount` above 1, and the
   old pod stops before the new one starts. On a stop, magpie finishes requests
   in flight for up to 20 seconds, inside Kubernetes' default 30.
+- **Rolling back from 0.6.2 to 0.6.1.** `helm rollback` is enough: magpie
+  0.1.6651 starts on what 0.1.7905 leaves in `/config`. It ignores a gateway
+  key's thinking levels, which only 0.1.7905 has, and drops them the next time
+  it saves the keys. Past 32 MiB (about 60,000 requests) 0.1.7905 also moves the
+  usage history from `/config/magpie/usage.jsonl` into `usage-archive/` beside
+  it, which 0.1.6651 doesn't read, so a gateway key that has used up its limit
+  works again. If you are going back to 0.1.7905, leave the file and the folder
+  as they are: it reads both. To stay on 0.1.6651 with the full history, stop
+  magpie, put the unpacked files, in number order, in front of `usage.jsonl`,
+  and move `usage-archive/` out of `/config/magpie`. If the folder stays, a
+  later upgrade counts those requests twice, and limits run out early.
 - **What it downloads.** magpie can't replace itself in this image. Its update
   notice only names a newer image. A Claude sign-in downloads Claude Code into
   `/config/cache`, and magpie then keeps that current: `DISABLE_AUTOUPDATER=1`
@@ -125,7 +152,7 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
 ## Finding the next Stable
 
 magpie releases many times a day. Its Stable channel moves about once a week, and
-this file names the current version:
+at once for an urgent fix. This file names the current version:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yetone/magpie/channels/stable.json
@@ -135,7 +162,7 @@ Read the index digest of that version's image, and check that upstream's release
 workflow built it from that tag:
 
 ```bash
-v=0.1.6651
+v=0.1.7905
 docker buildx imagetools inspect "ghcr.io/yetone/magpie:$v" --format '{{.Manifest.Digest}}'
 gh attestation verify "oci://ghcr.io/yetone/magpie:$v" --repo yetone/magpie --source-ref "refs/tags/v$v"
 ```

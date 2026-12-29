@@ -1,0 +1,108 @@
+# Default values for clickhouse.
+# The StatefulSet, Service and ConfigMap are this chart's own templates; names,
+# labels and the image reference come from the `common` library's helpers.
+
+image:
+  repository: clickhouse/clickhouse-server
+  pullPolicy: IfNotPresent
+  # Empty => the chart's appVersion. The digest wins over the tag: set both.
+  tag: ""
+  # Index digest of the tag, covering every architecture. Empty => pull by tag.
+  digest: sha256:4a435aa6aa3ef2b836a9d55196a0e85f22a113627ecc0f056e283d575ae9ccc4
+
+imagePullSecrets: []
+
+auth:
+  # Admin login. It may create users and grants in SQL.
+  username: default
+  # Existing Secret holding its password. Required; the chart never creates one.
+  existingSecret: ""
+  # Key of the password.
+  passwordKey: clickhouse-password
+
+# XML elements for the server config, merged after the chart's own settings.
+config: ""
+  # <max_connections>1024</max_connections>
+  # <query_log remove="1"/>
+
+service:
+  type: ClusterIP
+  httpPort: 8123
+  nativePort: 9000
+
+persistence:
+  # Mount this claim instead of creating one. The next three keys are then unused.
+  existingClaim: ""
+  # Cluster default StorageClass when empty.
+  storageClass: ""
+  size: 8Gi
+  accessModes:
+    - ReadWriteOnce
+  # Folder of the volume that holds the data. Empty => the volume's root.
+  subPath: ""
+
+# The data must belong to this user and group. 101 is the image's clickhouse user.
+podSecurityContext:
+  runAsUser: 101
+  runAsGroup: 101
+  runAsNonRoot: true
+  fsGroup: 101
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# /ping answers without a login.
+probes:
+  startup:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 5
+    # Covers a start of up to 10 minutes.
+    failureThreshold: 120
+  readiness:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  liveness:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+terminationGracePeriodSeconds: 60
+
+resources: {}
+  # requests:
+  #   cpu: 500m
+  #   memory: 512Mi
+  # limits:
+  #   memory: 1Gi
+
+# Additional environment variables for the server container.
+extraEnvs: []
+  # - name: TZ
+  #   value: "Asia/Shanghai"
+
+extraVolumes: []
+extraVolumeMounts: []
+
+podAnnotations: {}
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}

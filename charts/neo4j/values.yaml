@@ -1,0 +1,119 @@
+# Default values for neo4j.
+# The StatefulSet, Service and ConfigMap are this chart's own templates; names,
+# labels and the image reference come from the `common` library's helpers.
+
+image:
+  repository: neo4j
+  pullPolicy: IfNotPresent
+  # Empty => the chart's appVersion. The digest wins over the tag: set both.
+  tag: ""
+  # Index digest of the tag, covering every architecture. Empty => pull by tag.
+  digest: sha256:1d8d184679210c332c1ce719bc6b4d17dbed03ee80c419d0c10296fe6ecf3fd5
+
+imagePullSecrets: []
+
+auth:
+  # Existing Secret holding the password of the `neo4j` login. Required; the
+  # chart never creates one. It is used on an empty volume only: Neo4j stores
+  # the password there.
+  existingSecret: ""
+  # Key of the password: 8 characters or more.
+  passwordKey: password
+
+# neo4j.conf settings by name, merged with yours; null removes one.
+config:
+  # The heap grows to this size. Next to heap and page cache, the server takes
+  # about 300 MiB.
+  server.memory.heap.max_size: 192m
+  server.memory.pagecache.size: 64m
+  # Neo4j's own defaults send usage data to Neo4j: from the server, and from
+  # client applications such as Neo4j Browser.
+  dbms.usage_report.enabled: false
+  client.allow_telemetry: false
+  # LOAD CSV reads local files from this folder only. Without the setting, it
+  # reads any file of the container.
+  server.directories.import: import
+  db.tx_log.rotation.retention_policy: 2 days 2G
+
+service:
+  type: ClusterIP
+  boltPort: 7687
+  httpPort: 7474
+
+persistence:
+  # Mount this claim instead of creating one. The next three keys are then unused.
+  existingClaim: ""
+  # Cluster default StorageClass when empty.
+  storageClass: ""
+  size: 8Gi
+  accessModes:
+    - ReadWriteOnce
+  # Folder of the volume that holds the data. Empty => the volume's root.
+  subPath: ""
+
+# The data must belong to this user and group. 7474 is the image's neo4j user.
+podSecurityContext:
+  runAsUser: 7474
+  runAsGroup: 7474
+  runAsNonRoot: true
+  fsGroup: 7474
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+# Neither probe needs a login. HTTP is the last port to open at start.
+probes:
+  startup:
+    httpGet:
+      path: /
+      port: http
+    periodSeconds: 5
+    timeoutSeconds: 5
+    # Covers a start of up to 10 minutes.
+    failureThreshold: 120
+  readiness:
+    httpGet:
+      path: /
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  liveness:
+    tcpSocket:
+      port: bolt
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# Neo4j writes its cached changes to the volume before it stops.
+terminationGracePeriodSeconds: 120
+
+resources: {}
+  # requests:
+  #   cpu: 500m
+  #   memory: 512Mi
+  # limits:
+  #   memory: 768Mi
+
+# Additional environment variables for the server container. The image turns
+# every NEO4J_* variable into a setting: use `config` for those.
+extraEnvs: []
+  # - name: TZ
+  #   value: "Asia/Shanghai"
+
+extraVolumes: []
+extraVolumeMounts: []
+
+podAnnotations: {}
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}

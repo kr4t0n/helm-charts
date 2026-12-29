@@ -34,11 +34,14 @@ helm install clickhouse kr4t0n/clickhouse -n db \
 ```
 
 Clients in the cluster connect to `clickhouse.db.svc`, on port 8123 (HTTP) or
-9000 (native). To open a client in the pod, which asks for the password:
+9000 (native). To open a client in the pod as `auth.username`, which asks for
+the password:
 
 ```bash
 kubectl -n db exec -it clickhouse-0 -- clickhouse-client --password
 ```
+
+For another login, add `--user <name>`.
 
 ## Values
 
@@ -222,6 +225,10 @@ All three ask `GET /ping` on the HTTP port, which needs no login.
   `0440`. The entrypoint and the server each write a copy in clear text, to the
   last two emptyDirs above. Those are in memory, so the password never reaches
   the data volume or its backups.
+- **Client history.** `clickhouse-client` in the pod saves the statements you
+  type, passwords in them included, in clear text to
+  `/tmp/.clickhouse-client-history` (`CLICKHOUSE_HISTORY_FILE`). That file isn't
+  on the data volume, and it is deleted with the pod.
 - The pod mounts no service account token and gets no service link env vars.
 - The chart adds no NetworkPolicy: any pod that can reach the Service and holds
   a login can connect.

@@ -62,6 +62,9 @@ spec:
               value: /run/secrets/clickhouse/password
             - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
               value: "1"
+            # By default clickhouse-client writes it to the home folder: the data volume, or a read-only root.
+            - name: CLICKHOUSE_HISTORY_FILE
+              value: /tmp/.clickhouse-client-history
             {{- with .Values.extraEnvs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

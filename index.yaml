@@ -340,6 +340,32 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/calibre-web-0.0.1/calibre-web-0.0.1.tgz
     version: 0.0.1
+  clickhouse:
+  - apiVersion: v2
+    appVersion: 26.8.79.8
+    created: "2026-12-29T06:31:58.508637354Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: ClickHouse server from the official clickhouse-server image, as a
+      single-instance StatefulSet.
+    digest: 3a25f8060d6e728342a19689d6851943de938f1131d065cd71f0c6b88bdc59ae
+    home: https://clickhouse.com
+    keywords:
+    - clickhouse
+    - database
+    - olap
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: clickhouse
+    sources:
+    - https://github.com/ClickHouse/ClickHouse
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/clickhouse-0.6.1/clickhouse-0.6.1.tgz
+    version: 0.6.1
   climage:
   - apiVersion: v2
     appVersion: latest
@@ -2786,4 +2812,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-28T07:20:18.419263671Z"
+generated: "2026-12-29T06:31:58.508760227Z"

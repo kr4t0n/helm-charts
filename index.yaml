@@ -1639,6 +1639,33 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/moviepilot-0.0.1/moviepilot-0.0.1.tgz
     version: 0.0.1
+  neo4j:
+  - apiVersion: v2
+    appVersion: 5.26.35-community
+    created: "2026-12-29T11:54:09.322715237Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: Neo4j Community server from the official neo4j image, as a single-instance
+      StatefulSet.
+    digest: 19a0121361a2167e76ce00825916b6a133957323d7d8253ec04fb56474fe7e76
+    home: https://neo4j.com
+    keywords:
+    - neo4j
+    - database
+    - graph
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: neo4j
+    sources:
+    - https://github.com/neo4j/neo4j
+    - https://github.com/neo4j/docker-neo4j
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/neo4j-0.6.1/neo4j-0.6.1.tgz
+    version: 0.6.1
   open-design:
   - apiVersion: v2
     appVersion: 0.7.0
@@ -2812,4 +2839,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-29T06:31:58.508760227Z"
+generated: "2026-12-29T11:54:09.322883424Z"

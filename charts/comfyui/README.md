@@ -22,7 +22,7 @@ kubectl -n comfyui port-forward svc/comfyui 8188:8188
 # http://127.0.0.1:8188
 ```
 
-First start is slow: the image is ~3.8GB to pull, and the entrypoint copies the
+First start is slow: the image is ~4GB to pull, and the entrypoint copies the
 bundled ComfyUI into the (empty) PVC before serving.
 
 ## Configuration
@@ -30,7 +30,7 @@ bundled ComfyUI into the (empty) PVC before serving.
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `yanwk/comfyui-boot` |
-| `image.tag` | CPU build tag (dated; `cpu` is the rolling tag) and index digest (amd64 only) | `cpu-20261130`, by digest |
+| `image.tag` | CPU build tag (dated; `cpu` is the rolling tag) and index digest (amd64 only) | `cpu-20261228`, by digest |
 | `strategy` | Deployment update strategy, verbatim | `type: Recreate` |
 | `service.port` | Web UI / API port | `8188` |
 | `persistence.enabled` | Back `/root` with a PVC | `true` |
@@ -41,6 +41,36 @@ bundled ComfyUI into the (empty) PVC before serving.
 | `ingress.*` | See [`common`](../common) (className / hosts / tls) | disabled |
 
 See [`values.yaml`](./values.yaml) for the full list.
+
+## Upgrading to 0.6.3
+
+`0.6.3` moves the image from `cpu-20261130` to `cpu-20261228`, which bundles
+ComfyUI 0.50.0 (was 0.46.4) and a ComfyUI-Easy-Use with the fix for
+CVE-2026-155917. Without that fix, a workflow file can run code on the server:
+the `easy simpleMath` and `easy simpleMathDual` nodes run their formula as
+Python once the workflow is queued. No values changes are required.
+
+**On an existing install, the new image doesn't bring the fix.** Custom nodes
+live on the volume, and an image bump leaves the ones already there as they are.
+Check the copy your release runs:
+
+```bash
+kubectl -n comfyui exec deploy/comfyui -- \
+  grep -c 'eval(formula' /root/ComfyUI/custom_nodes/ComfyUI-Easy-Use/py/libs/math.py
+```
+
+`1` means the flaw is there. `0` means it is fixed (`kubectl` then also reports
+exit code 1, because `grep` found nothing). Don't go by the version: the startup
+log says `v1.4.2` with and without the fix, which is commit `f552f400d` and in
+no release yet. To update the node, pull it and restart:
+
+```bash
+kubectl -n comfyui exec deploy/comfyui -- \
+  git -C /root/ComfyUI/custom_nodes/ComfyUI-Easy-Use --git-dir=.git pull --ff-only
+kubectl -n comfyui rollout restart deploy/comfyui
+```
+
+Then run the check again. If the pull stops with an error, nothing was updated.
 
 ## Notes
 
@@ -81,7 +111,7 @@ See [`values.yaml`](./values.yaml) for the full list.
   dated CPU build. Bump both together when moving to a newer build, or set
   `image.tag: cpu` to always take the latest.
 - **A new image doesn't update an existing install.** The entrypoint copies the
-  bundled ComfyUI to the volume only when `/root/ComfyUI/main.py` is missing,
-  so a release that already has one keeps its own ComfyUI checkout and
-  `requirements.txt` across image bumps. Update that checkout from
-  ComfyUI-Manager.
+  bundled ComfyUI, custom nodes included, to the volume only when
+  `/root/ComfyUI/main.py` is missing, so a release that already has one keeps its
+  own ComfyUI checkout, `requirements.txt` and custom nodes across image bumps.
+  Update them from ComfyUI-Manager.

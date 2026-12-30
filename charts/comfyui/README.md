@@ -72,6 +72,13 @@ kubectl -n comfyui rollout restart deploy/comfyui
 
 Then run the check again. If the pull stops with an error, nothing was updated.
 
+The fixed nodes no longer accept `if … else`, `and`, `or` or `not` in a formula.
+The workflow doesn't stop: the node returns `0` and logs a warning. Write
+`(a>b)*a+(a<=b)*b` instead of `a if a>b else b`.
+
+**The fix covers these two nodes only.** Other bundled nodes can run code too,
+so queue only workflows you made or have read through.
+
 ## Notes
 
 - **CPU-only by design.** The `cpu` image is built without the CUDA/ROCm

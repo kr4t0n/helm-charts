@@ -14,7 +14,7 @@ image:
   pullPolicy: IfNotPresent
   # A release from magpie's weekly Stable channel, by version and index digest.
   # The README has how to find the next one.
-  tag: "0.1.7905@sha256:a30f7faf8a025b693855b60ad2feec150aaa473c6443020a17abc89fb32dec38"
+  tag: "0.1.8045@sha256:17dbbafdf9d8a567949893f4c96bdbe81f29e2b8de43765f59a2cbcf2a7fb8ee"
 
 imagePullSecrets: []
 
@@ -81,7 +81,7 @@ probes:
     periodSeconds: 30
     timeoutSeconds: 5
 
-# 90 MiB idle, measured on 0.1.7905 with no provider. A Claude subscription also
+# 90 MiB idle, measured on 0.1.8045 with no provider. A Claude subscription also
 # runs Claude Code processes. The README says why to set a limit.
 resources:
   requests:

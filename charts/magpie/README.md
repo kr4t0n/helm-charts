@@ -130,8 +130,16 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
   carry over, but 0.6.3's magpie 0.1.8045 doesn't know three things that are new
   in 0.6.4:
   - **A routing group's blocklist** (*exclude*) stops working at once, so the
-    models it names are used again. Take them out of the group before you roll
-    back.
+    models it names are used again. Before you roll back, set each group that has
+    a blocklist to only the models you want to keep, here for a group `autopilot`:
+
+    ```bash
+    kubectl -n magpie exec deploy/magpie -- magpie group set autopilot models=openai/gpt-5.6,deepseek/deepseek-v4-flash
+    ```
+
+    `magpie groups` lists the groups and `magpie models` the models. Taking out
+    only the blocked models doesn't work on a group that finds its models by a
+    pattern, and a *Dynamic* group takes all models (`*`) unless you list some.
   - **A group with *Dynamic* routing** still answers, but without its goal, floor
     and other Dynamic settings.
   - **`codexWarmup` or `claudeWarmup` typed into `settings.json` as `true` or
@@ -139,7 +147,9 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
     `""` first. Set in the UI, they are fine.
 
   The next time you save a provider or a group in 0.6.3, the blocklists and
-  Dynamic settings are deleted. Upgrading again doesn't bring them back.
+  Dynamic settings are deleted. Upgrading again doesn't bring them back. To give
+  a group all models again then, set its blocklist in the same command:
+  `magpie group set autopilot models='*' exclude=openai/gpt-3.5-turbo`.
 - **What it downloads.** magpie can't replace itself in this image. Its update
   notice only names a newer image. A Claude sign-in downloads Claude Code into
   `/config/cache`, and magpie then keeps that current: `DISABLE_AUTOUPDATER=1`

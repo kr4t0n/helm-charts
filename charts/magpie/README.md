@@ -39,7 +39,7 @@ the key when it starts, so after changing it in the Secret, restart the pod:
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `ghcr.io/yetone/magpie` |
-| `image.tag` | Stable release and its index digest | `0.1.8045@sha256:17dbbafd…` |
+| `image.tag` | Stable release and its index digest | `0.1.8105@sha256:d2d48d63…` |
 | `existingSecret.{enabled,name}` | Load env vars (`MAGPIE_WEB_KEY`) from a Secret | disabled, required |
 | `service.port` | Browser UI and model APIs (not `3425`) | `3430` |
 | `persistence.size` | `/config` volume size | `5Gi` |
@@ -94,9 +94,9 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
   doesn't limit how often a wrong key is tried, so use a long random one. Paste
   it into the form rather than opening a `/?k=<key>` link: the link puts it in
   the ingress controller's access log and the browser's history.
-- **The key stays out of the log.** On every start magpie prints that link to
-  stdout, so the chart drops stdout. magpie's log goes to stderr, which
-  `kubectl logs` still shows. A Secret without `MAGPIE_WEB_KEY` stops the
+- **The key stays out of the log.** Before 0.1.8087, magpie printed that link to
+  stdout on every start, so the chart drops stdout. magpie's log goes to stderr,
+  which `kubectl logs` still shows. A Secret without `MAGPIE_WEB_KEY` stops the
   container with `MAGPIE_WEB_KEY: is not set`.
 - **What answers without a key.** Only static pages and routes that check a
   secret of their own: the UI's sign-in form, icons and manifest; `/me`,
@@ -119,18 +119,27 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
 - **Set a memory limit.** magpie unpacks a request body of up to 512 MB before
   it asks for a key, so anyone who can reach the port can make it use a lot of
   memory: 1.1 GiB for one such request, 2.1 GiB for two at once (measured on
-  0.1.8045). The chart sets no limit. `resources.limits.memory: 3Gi` leaves room
+  0.1.8105). The chart sets no limit. `resources.limits.memory: 3Gi` leaves room
   for two, and past it Kubernetes restarts magpie instead of the node running
   out.
 - **One replica, `Recreate`.** The chart refuses `replicaCount` above 1, and the
   old pod stops before the new one starts. On a stop, magpie finishes requests
   in flight for up to 20 seconds, inside Kubernetes' default 30.
-- **Rolling back from 0.6.3 to 0.6.2.** `helm rollback` is enough: magpie
-  0.1.7905 reads everything 0.1.8045 leaves in `/config`, the usage history and
-  gateway keys' limits included. Going back to 0.6.1 does lose something: past
-  32 MiB (about 60,000 requests) newer versions move the usage history into
-  `/config/magpie/usage-archive/`, which 0.6.1's magpie doesn't read, so a
-  gateway key that has used up its limit works again.
+- **Rolling back from 0.6.4 to 0.6.3.** `helm rollback` works on its own.
+  Providers, gateway keys and their limits, settings and the usage history all
+  carry over, but 0.6.3's magpie 0.1.8045 doesn't know three things that are new
+  in 0.6.4:
+  - **A routing group's blocklist** (*exclude*) stops working at once, so the
+    models it names are used again. Take them out of the group before you roll
+    back.
+  - **A group with *Dynamic* routing** still answers, but without its goal, floor
+    and other Dynamic settings.
+  - **`codexWarmup` or `claudeWarmup` typed into `settings.json` as `true` or
+    `false`** makes 0.1.8045 refuse every model request. Change it to `"all"` or
+    `""` first. Set in the UI, they are fine.
+
+  The next time you save a provider or a group in 0.6.3, the blocklists and
+  Dynamic settings are deleted. Upgrading again doesn't bring them back.
 - **What it downloads.** magpie can't replace itself in this image. Its update
   notice only names a newer image. A Claude sign-in downloads Claude Code into
   `/config/cache`, and magpie then keeps that current: `DISABLE_AUTOUPDATER=1`
@@ -157,7 +166,7 @@ Read the index digest of that version's image, and check that upstream's release
 workflow built it from that tag:
 
 ```bash
-v=0.1.8045
+v=0.1.8105
 docker buildx imagetools inspect "ghcr.io/yetone/magpie:$v" --format '{{.Manifest.Digest}}'
 gh attestation verify "oci://ghcr.io/yetone/magpie:$v" --repo yetone/magpie --source-ref "refs/tags/v$v"
 ```

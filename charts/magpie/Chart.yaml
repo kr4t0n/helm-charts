@@ -7,9 +7,9 @@ description: >-
 
 type: application
 # Minor follows the common library's minor; the patch counts this chart's releases.
-version: 0.6.3
+version: 0.6.4
 # The release on magpie's Stable channel that image.tag pins.
-appVersion: "0.1.8045"
+appVersion: "0.1.8105"
 home: https://usemagpie.ai/
 sources:
   - https://github.com/yetone/magpie

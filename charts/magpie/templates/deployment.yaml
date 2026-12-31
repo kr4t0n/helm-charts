@@ -1,8 +1,8 @@
 {{- /*
-magpie prints its page's link, MAGPIE_WEB_KEY included, to stdout on every
-start, so the command drops stdout; magpie's log goes to stderr. Without the
-key magpie would make one up and show it only in that link, so the command
-stops instead. The rest is /tmp for the read-only root filesystem and
+Before 0.1.8087 magpie prints its page's link, MAGPIE_WEB_KEY included, to
+stdout on every start, so the command drops stdout; magpie's log goes to stderr.
+Without the key magpie would make one up and show it only in that link, so the
+command stops instead. The rest is /tmp for the read-only root filesystem and
 DO_NOT_TRACK. All of it reaches common.deployment through a copy of the values,
 ahead of the user's own, and .Values stays untouched.
 */ -}}

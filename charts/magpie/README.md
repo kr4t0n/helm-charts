@@ -39,7 +39,7 @@ the key when it starts, so after changing it in the Secret, restart the pod:
 | Key | Description | Default |
 |---|---|---|
 | `image.repository` | Image | `ghcr.io/yetone/magpie` |
-| `image.tag` | Stable release and its index digest | `0.1.8105@sha256:d2d48d63…` |
+| `image.tag` | Stable release and its index digest | `0.1.8170@sha256:e1d73a04…` |
 | `existingSecret.{enabled,name}` | Load env vars (`MAGPIE_WEB_KEY`) from a Secret | disabled, required |
 | `service.port` | Browser UI and model APIs (not `3425`) | `3430` |
 | `persistence.size` | `/config` volume size | `5Gi` |
@@ -98,6 +98,12 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
   stdout on every start, so the chart drops stdout. magpie's log goes to stderr,
   which `kubectl logs` still shows. A Secret without `MAGPIE_WEB_KEY` stops the
   container with `MAGPIE_WEB_KEY: is not set`.
+- **A provider's error message stays out of the log too.** Since 0.6.5, the log
+  line of a failed call gives its status but not what the provider said. The
+  client still gets the message. To keep it in the log, turn on *Show request
+  content* (*Settings → Privacy & Security*) or run
+  `magpie settings set showRequestText on` in the pod. The UI then also shows
+  what clients send.
 - **What answers without a key.** Only static pages and routes that check a
   secret of their own: the UI's sign-in form, icons and manifest; `/me`,
   `/join` and `/deepseek-chat/`, which load nothing without a gateway key; and
@@ -119,37 +125,37 @@ kubectl -n magpie exec -it deploy/magpie -- magpie accounts add codex
 - **Set a memory limit.** magpie unpacks a request body of up to 512 MB before
   it asks for a key, so anyone who can reach the port can make it use a lot of
   memory: 1.1 GiB for one such request, 2.1 GiB for two at once (measured on
-  0.1.8105). The chart sets no limit. `resources.limits.memory: 3Gi` leaves room
+  0.1.8170). The chart sets no limit. `resources.limits.memory: 3Gi` leaves room
   for two, and past it Kubernetes restarts magpie instead of the node running
   out.
 - **One replica, `Recreate`.** The chart refuses `replicaCount` above 1, and the
   old pod stops before the new one starts. On a stop, magpie finishes requests
   in flight for up to 20 seconds, inside Kubernetes' default 30.
-- **Rolling back from 0.6.4 to 0.6.3.** `helm rollback` works on its own.
-  Providers, gateway keys and their limits, settings and the usage history all
-  carry over, but 0.6.3's magpie 0.1.8045 doesn't know three things that are new
-  in 0.6.4:
-  - **A routing group's blocklist** (*exclude*) stops working at once, so the
-    models it names are used again. Before you roll back, set each group that has
-    a blocklist to only the models you want to keep, here for a group `autopilot`:
+- **Upgrading to 0.6.5: some gateway keys reach less.** Up to 0.6.4, a key held
+  to a routing group and to certain accounts could also use every other model of
+  those accounts' providers. Now it uses only what its list names.
+  `magpie gateway-key list` shows each key's id, models and accounts. If a key
+  should keep a provider's other models, add `<provider>/*`. The command replaces
+  the whole list, so name the group again:
+
+  ```bash
+  kubectl -n magpie exec deploy/magpie -- magpie gateway-key models <id> group/autopilot 'openai/*'
+  ```
+
+- **Rolling back from 0.6.5 to 0.6.4.** `helm rollback` works on its own.
+  Providers, groups, gateway keys and their limits, sign-ins, plugins, settings
+  and the usage history all carry over. Two things change:
+  - **A key held to a routing group and to certain accounts** can use those
+    accounts' other models again. To prevent that, take its accounts off before
+    you roll back. It then keeps to its group, but on any account:
 
     ```bash
-    kubectl -n magpie exec deploy/magpie -- magpie group set autopilot models=openai/gpt-5.6,deepseek/deepseek-v4-flash
+    kubectl -n magpie exec deploy/magpie -- magpie gateway-key accounts <id> all
     ```
 
-    `magpie groups` lists the groups and `magpie models` the models. Taking out
-    only the blocked models doesn't work on a group that finds its models by a
-    pattern, and a *Dynamic* group takes all models (`*`) unless you list some.
-  - **A group with *Dynamic* routing** still answers, but without its goal, floor
-    and other Dynamic settings.
-  - **`codexWarmup` or `claudeWarmup` typed into `settings.json` as `true` or
-    `false`** makes 0.1.8045 refuse every model request. Change it to `"all"` or
-    `""` first. Set in the UI, they are fine.
-
-  The next time you save a provider or a group in 0.6.3, the blocklists and
-  Dynamic settings are deleted. Upgrading again doesn't bring them back. To give
-  a group all models again then, set its blocklist in the same command:
-  `magpie group set autopilot models='*' exclude=openai/gpt-3.5-turbo`.
+  - **A pinned MCP tool** (*Library → MCP*) is no longer pinned. The next change
+    to the library in 0.6.4 deletes the pin, and upgrading again doesn't bring it
+    back.
 - **What it downloads.** magpie can't replace itself in this image. Its update
   notice only names a newer image. A Claude sign-in downloads Claude Code into
   `/config/cache`, and magpie then keeps that current: `DISABLE_AUTOUPDATER=1`
@@ -176,7 +182,7 @@ Read the index digest of that version's image, and check that upstream's release
 workflow built it from that tag:
 
 ```bash
-v=0.1.8105
+v=0.1.8170
 docker buildx imagetools inspect "ghcr.io/yetone/magpie:$v" --format '{{.Manifest.Digest}}'
 gh attestation verify "oci://ghcr.io/yetone/magpie:$v" --repo yetone/magpie --source-ref "refs/tags/v$v"
 ```

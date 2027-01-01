@@ -863,6 +863,33 @@ entries:
   derper:
   - apiVersion: v2
     appVersion: 1.104.2
+    created: "2027-01-01T07:57:25.12350918Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: Tailscale DERP relay server, from the kr4t0n/derper image built in
+      this repo.
+    digest: 47bc6efd0110966d13150411ed682a2dbe6642a06664c018ed432372f3ee4028
+    home: https://tailscale.com/kb/1118/custom-derp-servers
+    keywords:
+    - tailscale
+    - derp
+    - stun
+    - relay
+    maintainers:
+    - name: kr4t0n
+      url: https://github.com/kr4t0n
+    name: derper
+    sources:
+    - https://github.com/tailscale/tailscale/tree/main/cmd/derper
+    - https://github.com/kr4t0n/helm-charts/tree/main/images/derper
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/derper-0.6.4/derper-0.6.4.tgz
+    version: 0.6.4
+  - apiVersion: v2
+    appVersion: 1.104.2
     created: "2026-12-10T09:33:21.388724835Z"
     dependencies:
     - name: common
@@ -2937,4 +2964,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2027-01-01T07:45:35.168131661Z"
+generated: "2027-01-01T07:57:25.125011862Z"

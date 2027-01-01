@@ -3,18 +3,32 @@
 # Cross-compile on the build platform: derper is pure Go, so no emulation is needed.
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS build
 
-ARG TAILSCALE_VERSION
-ARG TARGETOS
-ARG TARGETARCH
-
 ENV CGO_ENABLED=0 \
     GOTOOLCHAIN=auto
 
-RUN test -n "${TAILSCALE_VERSION}" || { echo "TAILSCALE_VERSION build arg is required" >&2; exit 1; }
-# Cross-compiled installs land in $GOPATH/bin/<os>_<arch>/ instead of $GOPATH/bin/.
+WORKDIR /src
+
+# Build from this module, not `go install pkg@version`: go install cannot raise a
+# transitive dependency, and go.mod pins coder/websocket past the version Tailscale
+# selects, to carry a fix Tailscale has not yet released (see README.md).
+COPY go.mod go.sum ./
+RUN go mod download
+
+ARG TAILSCALE_VERSION
+# One source for the Tailscale version: VERSION feeds the image tag, go.mod feeds the
+# binary. Fail the build if they diverge, so a VERSION bump that forgets go.mod can't ship.
+RUN set -eu; \
+    test -n "${TAILSCALE_VERSION}" || { echo "TAILSCALE_VERSION build arg is required" >&2; exit 1; }; \
+    pinned="$(go list -m -f '{{.Version}}' tailscale.com)"; \
+    if [ "${pinned}" != "v${TAILSCALE_VERSION}" ]; then \
+      echo "go.mod pins tailscale.com ${pinned}, but VERSION is v${TAILSCALE_VERSION}" >&2; \
+      exit 1; \
+    fi
+
+ARG TARGETOS
+ARG TARGETARCH
 RUN GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" \
-      go install -trimpath -ldflags="-s -w" "tailscale.com/cmd/derper@v${TAILSCALE_VERSION}" \
- && install -D "$(find /go/bin -type f -name derper)" /out/derper
+      go build -trimpath -ldflags="-s -w" -o /out/derper tailscale.com/cmd/derper
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 

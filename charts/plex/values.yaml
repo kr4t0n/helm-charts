@@ -133,7 +133,7 @@ metrics:
   image:
     repository: docker.io/kr4t0n/plex-exporter
     # Pinned separately from the chart's appVersion, which tracks Plex.
-    tag: "0.1.1"
+    tag: "0.1.2"
     pullPolicy: IfNotPresent
   # Container and Service port name is "metrics" (never exposed on hostPort or Ingress).
   port: 10065

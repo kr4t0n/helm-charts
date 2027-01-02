@@ -35,7 +35,7 @@ kubectl -n media port-forward svc/plex 32400:32400
 | `extraVolumes` / `extraVolumeMounts` | Mount your media library | `[]` |
 | `ingress.*` | See [`common`](../common) (className / hosts / tls) | disabled |
 | `metrics.enabled` | Run the `plex-exporter` sidecar and add its port to the Service | `false` |
-| `metrics.image.repository` / `tag` / `pullPolicy` | Exporter image (pinned separately from `appVersion`) | `docker.io/kr4t0n/plex-exporter` / `"0.1.1"` / `IfNotPresent` |
+| `metrics.image.repository` / `tag` / `pullPolicy` | Exporter image (pinned separately from `appVersion`) | `docker.io/kr4t0n/plex-exporter` / `"0.1.2"` / `IfNotPresent` |
 | `metrics.port` | Exporter listen, container and Service port (named `metrics`) | `10065` |
 | `metrics.refreshInterval` | `PLEX_REFRESH_INTERVAL` (positive Go duration; match scrape interval, at most `60s` for `plex_sent_bytes_total`) | `60s` |
 | `metrics.token.existingSecret` / `existingSecretKey` | Separate Secret holding the server's `X-Plex-Token` (required when enabled) | `""` / `PLEX_TOKEN` |

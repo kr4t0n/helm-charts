@@ -30,11 +30,12 @@ stun:
   enabled: true
   port: 3478
 
-# derper's plain-HTTP listener (derper -http-port), which the default probes
-# use. Like service.port it binds every interface, so keep it closed in the
-# node's firewall. It serves /debug only to loopback and tailnet addresses,
-# answers /generate_204, and redirects everything else to https. Disabling it
-# also drops the default probes.
+# derper's plain-HTTP listener (derper -http-port), used by the default probes
+# (/generate_204) and the sidecar's stale-socket watch (/debug/check). Like
+# service.port it binds every interface, so keep it closed in the node's
+# firewall. It serves /debug only to loopback and tailnet addresses, answers
+# /generate_204, and redirects everything else to https. Disabling it drops both
+# the default probes and the sidecar's tailscaled watch.
 httpPort:
   enabled: true
   port: 56480
@@ -56,8 +57,14 @@ certificate:
   existingSecret: ""
 
 # derper loads its certificate once, at startup. This sidecar polls the mounted
-# Secret and, when the certificate changes, kills derper through the shared PID
-# namespace; the kubelet then restarts it with the renewed certificate.
+# Secret every intervalSeconds and, when the certificate changes, kills derper
+# through the shared PID namespace; the kubelet then restarts it with the
+# renewed certificate. When verifyClients and httpPort are enabled, it also
+# polls /debug/check every 30 s and restarts derper after 5 consecutive
+# tailscaled errors (workaround for tailscale/tailscale#8020; see README,
+# "Probes"). Disabling certReloader omits the sidecar and turns off
+# shareProcessNamespace, disabling both certificate reload and stale-socket
+# recovery.
 certReloader:
   enabled: true
   image:
@@ -86,8 +93,9 @@ resources: {}
   #   memory: 256Mi
 
 # Left empty, and with verifyClients and httpPort enabled, the chart sets
-# readiness and liveness probes on derper's /debug/check through httpPort on
-# 127.0.0.1 (see the README, "Probes"). Anything set here replaces both.
+# readiness and liveness probes on derper's /generate_204 through httpPort on
+# 127.0.0.1 (see the README, "Probes"). Stale tailscaled-socket recovery is
+# handled by the cert-reloader sidecar. Anything set here replaces both probes.
 probes: {}
 
 priorityClassName: ""

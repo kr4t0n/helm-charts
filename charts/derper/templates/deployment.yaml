@@ -47,14 +47,14 @@ in the rest from .Values, which stays untouched.
 {{- end -}}
 
 {{- /*
-/debug/check fails when derper can't query the node's tailscaled, which is
-what a stale socket mount looks like. The plain-HTTP listener serves /debug
-only to loopback and tailnet sources, so the kubelet calls it on 127.0.0.1,
-which is the node's loopback under hostNetwork.
+Default probes check /generate_204 (204 No Content) on the plain-HTTP listener
+through 127.0.0.1 (the node's loopback under hostNetwork). They check only that
+derper's HTTP listener is alive; stale tailscaled-socket detection lives in the
+cert-reloader sidecar below because of tailscale/tailscale#8020.
 */ -}}
 {{- $probes := .Values.probes -}}
 {{- if and (empty $probes) .Values.verifyClients.enabled .Values.httpPort.enabled -}}
-{{- $check := dict "host" "127.0.0.1" "path" "/debug/check" "port" "http-plain" -}}
+{{- $check := dict "host" "127.0.0.1" "path" "/generate_204" "port" "http-plain" -}}
 {{- $probes = dict
   "readiness" (dict "httpGet" $check "periodSeconds" 10 "timeoutSeconds" 10 "failureThreshold" 3)
   "liveness" (dict "httpGet" $check "periodSeconds" 30 "timeoutSeconds" 10 "failureThreshold" 5) -}}
@@ -64,20 +64,100 @@ which is the node's loopback under hostNetwork.
 busybox `pkill -x derper` does not match the process; `pidof` does. derper exits
 cleanly on SIGTERM, and the kubelet restarts the container. It is never PID 1
 here (the pause container is), so the signal is not ignored.
+
+Workaround for https://github.com/tailscale/tailscale/issues/8020 (why this
+sidecar also polls /debug/check when verifyClients and httpPort are enabled):
+- Why it is needed: the hostPath socket mount pins the inode present at container
+  start. When tailscaled restarts on the host, its systemd unit's
+  RuntimeDirectory=tailscale deletes and recreates /var/run/tailscale, so both a
+  socket-file mount and a directory mount go stale and derper refuses every client
+  until restarted. derper's /debug/check is the only endpoint that probes
+  tailscaled, but because of tailscale/tailscale#8020 it also returns HTTP 500
+  ("expvar connections = N != clients map says of M") whenever any client key holds
+  two connections at once. Pointing the kubelet liveness probe directly at
+  /debug/check kills a healthy derper whenever an overlap outlasts the probe window.
+  Moving kubelet probes to /generate_204 and restarting here only on tailscaled's
+  unreachable/query-error prefixes ("localClient.Status:" or "verifyClient for
+  self nodekey: failed to query local tailscaled status") keeps stale-socket
+  recovery without false restarts from #8020, 404 own-key lookups, or
+  admission-controller (-verify-client-url) errors.
+- When to remove it: once upstream fixes #8020 so duplicate connections for one
+  client key no longer fail ConsistencyCheck(), move the default readiness and
+  liveness probes back to /debug/check and remove the /debug/check watch below.
+- What to check on a Tailscale version bump: read ConsistencyCheck(),
+  checkVerifyClientsLocalTailscaled(), and verifyClient() in
+  derp/derpserver/derpserver.go at the new tag to confirm (1) whether #8020 is
+  fixed, and (2) that tailscaled query failures still carry "localClient.Status:"
+  or "verifyClient for self nodekey: failed to query local tailscaled status".
 */ -}}
 {{- $containers := list -}}
 {{- if .Values.certReloader.enabled -}}
 {{- $r := .Values.certReloader -}}
-{{- $script := printf `sum() { cat /certs/* | md5sum; }
+{{- $certInterval := int $r.intervalSeconds -}}
+{{- if lt $certInterval 1 -}}
+{{- fail "derper: certReloader.intervalSeconds must be at least 1" -}}
+{{- end -}}
+{{- $script := "" -}}
+{{- if and .Values.verifyClients.enabled .Values.httpPort.enabled -}}
+{{- $script = printf `sum() { cat /certs/* | md5sum; }
+mono() { read -r up _ < /proc/uptime; echo "${up%%%%.*}"; }
 last=$(sum)
-while sleep %v; do
+fails=0
+now=$(mono)
+cert_next=$((now + %d))
+check_next=$((now + 30))
+while :; do
+  now=$(mono)
+  wait_s=$((cert_next - now))
+  check_s=$((check_next - now))
+  [ "$check_s" -lt "$wait_s" ] && wait_s=$check_s
+  [ "$wait_s" -gt 0 ] && sleep "$wait_s"
+  now=$(mono)
+  if [ "$now" -ge "$cert_next" ]; then
+    cur=$(sum)
+    if [ "$cur" != "$last" ]; then
+      echo "certificate changed; restarting derper"
+      if pids=$(pidof derper); then kill $pids; fi
+      last=$cur
+      fails=0
+    fi
+    cert_next=$((now + %d))
+  fi
+  if [ "$now" -ge "$check_next" ]; then
+    reason=$(printf 'GET /debug/check HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n' \
+      | timeout 10 nc 127.0.0.1 %d 2>/dev/null \
+      | awk '
+        { sub(/\r$/, "") }
+        NR == 1 { if ($0 !~ /^HTTP\/1\.[01] 500( |$)/) exit; next }
+        !body { if ($0 == "") body = 1; next }
+        index($0, "localClient.Status:") { print "localClient.Status"; exit }
+        index($0, "verifyClient for self nodekey: failed to query local tailscaled status") { print "verifyClient for self nodekey: failed to query local tailscaled status"; exit }
+      ')
+    if [ -n "$reason" ]; then
+      fails=$((fails + 1))
+      if [ "$fails" -ge 5 ]; then
+        echo "tailscaled check failed (${fails}/5: ${reason}); restarting derper"
+        if pids=$(pidof derper); then kill $pids; fi
+        fails=0
+      fi
+    else
+      fails=0
+    fi
+    check_next=$(($(mono) + 30))
+  fi
+done` $certInterval $certInterval (int .Values.httpPort.port) -}}
+{{- else -}}
+{{- $script = printf `sum() { cat /certs/* | md5sum; }
+last=$(sum)
+while sleep %d; do
   cur=$(sum)
   if [ "$cur" != "$last" ]; then
     echo "certificate changed; restarting derper"
     if pids=$(pidof derper); then kill $pids; fi
     last=$cur
   fi
-done` $r.intervalSeconds -}}
+done` $certInterval -}}
+{{- end -}}
 {{- $containers = append $containers (dict
   "name" "cert-reloader"
   "image" (printf "%s:%s" $r.image.repository $r.image.tag)

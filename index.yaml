@@ -1960,6 +1960,20 @@ entries:
   plex:
   - apiVersion: v2
     appVersion: 1.43.6.11212-fa660d0cd
+    created: "2027-01-02T13:36:31.849896332Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: '>=0.6.0 <0.7.0'
+    description: A Helm chart for Kubernetes
+    digest: 8fdf854cf797e0039ff4768bc9e43872ceabd585a2555faae5770a7a68f961a1
+    name: plex
+    type: application
+    urls:
+    - https://github.com/kr4t0n/helm-charts/releases/download/plex-0.6.6/plex-0.6.6.tgz
+    version: 0.6.6
+  - apiVersion: v2
+    appVersion: 1.43.6.11212-fa660d0cd
     created: "2026-12-06T03:06:02.370634467Z"
     dependencies:
     - name: common
@@ -2964,4 +2978,4 @@ entries:
     urls:
     - https://github.com/kr4t0n/helm-charts/releases/download/xteve-0.1.0/xteve-0.1.0.tgz
     version: 0.1.0
-generated: "2027-01-01T07:57:25.125011862Z"
+generated: "2027-01-02T13:36:31.850171651Z"
